@@ -1,0 +1,35 @@
+import Phaser from 'phaser'
+import { BootScene } from '../scenes/BootScene'
+import { MenuScene } from '../scenes/MenuScene'
+import { GameScene } from '../scenes/GameScene'
+import { UIScene } from '../scenes/UIScene'
+
+export const GAME_WIDTH = 480
+export const GAME_HEIGHT = 270
+
+export const gameConfig: Phaser.Types.Core.GameConfig = {
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: GAME_WIDTH,
+  height: GAME_HEIGHT,
+  backgroundColor: '#0b0f1a',
+  render: {
+    pixelArt: true,
+    roundPixels: true,
+  },
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  physics: {
+    default: 'arcade',
+    arcade: {
+      gravity: { x: 0, y: 1500 },
+      debug: false,
+    },
+  },
+  input: {
+    activePointers: 3,
+  },
+  scene: [BootScene, MenuScene, GameScene, UIScene],
+}

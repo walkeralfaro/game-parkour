@@ -1,0 +1,375 @@
+import Phaser from 'phaser'
+import { GAME_HEIGHT, GAME_WIDTH } from './config'
+
+type DrawFn = (ctx: CanvasRenderingContext2D) => void
+
+const COLORS = {
+  star: '#cfe8ff',
+  starDim: '#5c7ba8',
+  moon: '#eaf2ff',
+  moonShade: '#b9c8e8',
+  mountainFar: '#141c30',
+  mountainNear: '#1b2440',
+  city: '#202b4a',
+  cityDark: '#161e35',
+  cityLight: '#26345a',
+  windowCyan: '#7df9ff',
+  windowWarm: '#ffd479',
+  platBody: '#2a1f4a',
+  platDark: '#191128',
+  platShade: '#382a5e',
+  platTop: '#7df9ff',
+  platTopMid: '#2aa9bd',
+  platTopDark: '#1b6d7e',
+  player: '#ff9f1c',
+  playerLight: '#ffd479',
+  playerDark: '#b8641a',
+  playerShoe: '#5c2f0c',
+  visor: '#1b1030',
+  eye: '#fff6d8',
+  scarf: '#b45cff',
+  scarfLight: '#d79bff',
+  orb: '#7df9ff',
+  orbLight: '#eafeff',
+  orbDark: '#2aa9bd',
+  wallBody: '#302350',
+  wallDark: '#1c1433',
+  wallTop: '#b45cff',
+}
+
+function makeTexture(
+  scene: Phaser.Scene,
+  key: string,
+  width: number,
+  height: number,
+  draw: DrawFn,
+): void {
+  if (scene.textures.exists(key)) {
+    scene.textures.remove(key)
+  }
+
+  const texture = scene.textures.createCanvas(key, width, height)
+  if (!texture) return
+
+  const ctx = texture.context
+  ctx.imageSmoothingEnabled = false
+  draw(ctx)
+  texture.refresh()
+}
+
+function rect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  color: string,
+): void {
+  ctx.fillStyle = color
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height))
+}
+
+function pixelCircle(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  color: string,
+): void {
+  ctx.fillStyle = color
+  for (let y = -radius; y <= radius; y += 1) {
+    const half = Math.floor(Math.sqrt(radius * radius - y * y))
+    ctx.fillRect(cx - half, cy + y, half * 2 + 1, 1)
+  }
+}
+
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0
+    return state / 4294967296
+  }
+}
+
+type RunnerPose = 'idle' | 'run0' | 'run1' | 'jump' | 'wall'
+
+function drawRunner(ctx: CanvasRenderingContext2D, pose: RunnerPose): void {
+  const P = COLORS.player
+  const L = COLORS.playerLight
+  const D = COLORS.playerDark
+  const SH = COLORS.playerShoe
+  const SC = COLORS.scarf
+  const SCL = COLORS.scarfLight
+
+  // Bufanda
+  rect(ctx, 1, 7, 2, 2, SC)
+  rect(ctx, 0, 9, 2, 1, SC)
+  if (pose === 'run0' || pose === 'jump') {
+    rect(ctx, 0, 6, 2, 1, SCL)
+  }
+  if (pose === 'run1') {
+    rect(ctx, 0, 10, 2, 1, SCL)
+  }
+
+  // Cabeza
+  rect(ctx, 3, 1, 7, 6, P)
+  rect(ctx, 3, 1, 7, 2, L)
+  rect(ctx, 4, 3, 5, 2, COLORS.visor)
+  rect(ctx, 5, 3, 3, 1, COLORS.eye)
+
+  // Torso
+  rect(ctx, 3, 7, 7, 7, P)
+  rect(ctx, 3, 7, 2, 7, L)
+  rect(ctx, 8, 7, 2, 7, D)
+
+  // Brazos
+  if (pose === 'idle') {
+    rect(ctx, 2, 8, 1, 5, D)
+    rect(ctx, 10, 8, 1, 5, D)
+  } else if (pose === 'run0') {
+    rect(ctx, 1, 9, 2, 3, D)
+    rect(ctx, 10, 8, 1, 4, D)
+  } else if (pose === 'run1') {
+    rect(ctx, 2, 8, 1, 4, D)
+    rect(ctx, 9, 9, 2, 3, D)
+  } else {
+    rect(ctx, 1, 6, 2, 4, D)
+    rect(ctx, 10, 6, 1, 4, D)
+  }
+
+  // Piernas
+  if (pose === 'run0') {
+    rect(ctx, 3, 14, 3, 3, D)
+    rect(ctx, 7, 14, 3, 5, D)
+    rect(ctx, 2, 17, 3, 2, SH)
+    rect(ctx, 7, 18, 4, 2, SH)
+  } else if (pose === 'run1') {
+    rect(ctx, 3, 14, 3, 5, D)
+    rect(ctx, 7, 14, 3, 3, D)
+    rect(ctx, 3, 18, 4, 2, SH)
+    rect(ctx, 8, 17, 3, 2, SH)
+  } else if (pose === 'jump') {
+    rect(ctx, 3, 14, 3, 3, D)
+    rect(ctx, 7, 14, 4, 2, D)
+    rect(ctx, 2, 16, 3, 2, SH)
+    rect(ctx, 8, 16, 3, 2, SH)
+  } else if (pose === 'wall') {
+    rect(ctx, 3, 14, 3, 3, D)
+    rect(ctx, 7, 14, 3, 4, D)
+    rect(ctx, 2, 17, 3, 2, SH)
+    rect(ctx, 7, 17, 4, 2, SH)
+  } else {
+    rect(ctx, 3, 14, 3, 4, D)
+    rect(ctx, 7, 14, 3, 4, D)
+    rect(ctx, 3, 18, 3, 2, SH)
+    rect(ctx, 7, 18, 3, 2, SH)
+  }
+}
+
+function makePlatform(scene: Phaser.Scene, tiles: number): void {
+  const width = tiles * 16
+  const height = 16
+
+  makeTexture(scene, `plat-${tiles}`, width, height, (ctx) => {
+    rect(ctx, 0, 0, width, height, COLORS.platBody)
+    rect(ctx, 0, 12, width, 4, COLORS.platDark)
+    rect(ctx, 0, 0, width, 3, COLORS.platTopMid)
+    rect(ctx, 0, 0, width, 1, COLORS.platTop)
+    rect(ctx, 0, 3, 2, 13, COLORS.platShade)
+    rect(ctx, width - 2, 3, 2, 13, COLORS.platDark)
+
+    // Detalles tipo pixel art
+    for (let x = 6; x < width - 6; x += 16) {
+      rect(ctx, x, 6, 2, 2, COLORS.platShade)
+      rect(ctx, x + 5, 9, 3, 1, COLORS.platShade)
+    }
+
+    // Rejilla luminosa inferior
+    rect(ctx, 0, 14, width, 1, '#3d2d68')
+  })
+}
+
+function drawButtonBackground(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  round: boolean,
+): void {
+  const inset = 2
+  ctx.fillStyle = 'rgba(8, 14, 30, 0.62)'
+  if (round) {
+    pixelCircle(ctx, size / 2, size / 2, size / 2 - inset, 'rgba(8, 14, 30, 0.62)')
+    pixelCircle(ctx, size / 2, size / 2, size / 2 - inset - 1, 'rgba(30, 52, 88, 0.35)')
+    ctx.strokeStyle = 'rgba(125, 249, 255, 0.75)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(size / 2, size / 2, size / 2 - inset, 0, Math.PI * 2)
+    ctx.stroke()
+  } else {
+    rect(ctx, 1, 1, size - 2, size - 2, '#101a30')
+    rect(ctx, 3, 3, size - 6, size - 6, '#172541')
+    rect(ctx, 1, 1, size - 2, 1, '#7df9ff')
+    rect(ctx, 1, size - 2, size - 2, 1, '#2aa9bd')
+    rect(ctx, 1, 1, 1, size - 2, '#3a6f9c')
+    rect(ctx, size - 2, 1, 1, size - 2, '#2aa9bd')
+  }
+}
+
+function drawArrow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  direction: -1 | 1,
+  color: string,
+): void {
+  for (let i = 0; i < 7; i += 1) {
+    const x = cx + direction * (i - 3)
+    rect(ctx, x, cy - i, 2, 2, color)
+    rect(ctx, x, cy + i, 2, 2, color)
+  }
+  rect(ctx, cx - direction * 3, cy - 1, 2, 2, color)
+  rect(ctx, cx - direction * 3, cy + 1, 2, 2, color)
+}
+
+function makeBackgrounds(scene: Phaser.Scene): void {
+  const rand = seededRandom(2024)
+
+  makeTexture(scene, 'bg-far', GAME_WIDTH, GAME_HEIGHT, (ctx) => {
+    // Estrellas
+    for (let i = 0; i < 90; i += 1) {
+      const x = Math.floor(rand() * GAME_WIDTH)
+      const y = Math.floor(rand() * 150) + 6
+      const big = rand() > 0.86
+      rect(ctx, x, y, big ? 2 : 1, big ? 2 : 1, big ? COLORS.star : COLORS.starDim)
+    }
+
+    // Luna
+    pixelCircle(ctx, 398, 48, 13, COLORS.moon)
+    pixelCircle(ctx, 403, 44, 11, '#0b0f1a')
+    rect(ctx, 388, 52, 3, 2, COLORS.moonShade)
+    rect(ctx, 394, 58, 2, 2, COLORS.moonShade)
+
+    // Montañas lejanas (periodo 480 para que el tile sea continuo)
+    for (let x = 0; x < GAME_WIDTH; x += 1) {
+      const h =
+        52 +
+        18 * Math.sin((x / GAME_WIDTH) * Math.PI * 2 * 2) +
+        10 * Math.sin((x / GAME_WIDTH) * Math.PI * 2 * 5 + 1.7) +
+        6 * Math.sin((x / GAME_WIDTH) * Math.PI * 2 * 9 + 0.4)
+      rect(ctx, x, GAME_HEIGHT - h, 1, h, COLORS.mountainFar)
+    }
+
+    // Segunda cordillera
+    for (let x = 0; x < GAME_WIDTH; x += 1) {
+      const h =
+        28 +
+        12 * Math.sin((x / GAME_WIDTH) * Math.PI * 2 * 3 + 2.1) +
+        7 * Math.sin((x / GAME_WIDTH) * Math.PI * 2 * 7 + 0.9)
+      rect(ctx, x, GAME_HEIGHT - h, 1, h, COLORS.mountainNear)
+    }
+  })
+
+  makeTexture(scene, 'bg-near', GAME_WIDTH, GAME_HEIGHT, (ctx) => {
+    const randCity = seededRandom(7777)
+    let x = 0
+
+    const drawBuilding = (bx: number, width: number, height: number): void => {
+      const top = GAME_HEIGHT - height
+      rect(ctx, bx, top, width, height, COLORS.city)
+      rect(ctx, bx, top, width, 2, COLORS.cityLight)
+      rect(ctx, bx, top, 2, height, COLORS.cityLight)
+      rect(ctx, bx + width - 2, top, 2, height, COLORS.cityDark)
+
+      // Ventanas
+      for (let wy = top + 7; wy < GAME_HEIGHT - 4; wy += 9) {
+        for (let wx = bx + 5; wx < bx + width - 5; wx += 7) {
+          if (randCity() > 0.45) {
+            const color = randCity() > 0.75 ? COLORS.windowWarm : COLORS.windowCyan
+            rect(ctx, wx, wy, 3, 3, color)
+          }
+        }
+      }
+
+      // Antena
+      if (randCity() > 0.7) {
+        rect(ctx, bx + Math.floor(width / 2), top - 10, 1, 10, COLORS.cityLight)
+        rect(ctx, bx + Math.floor(width / 2) - 1, top - 10, 3, 1, COLORS.windowCyan)
+      }
+    }
+
+    while (x < GAME_WIDTH) {
+      const width = 18 + Math.floor(randCity() * 26)
+      const height = 42 + Math.floor(randCity() * 78)
+      drawBuilding(x, width, height)
+      x += width + 4 + Math.floor(randCity() * 6)
+    }
+
+    // Edificios que cruzan el borde para que el tile sea continuo
+    const wrapWidth = 24
+    const wrapHeight = 58
+    drawBuilding(-8, wrapWidth, wrapHeight)
+    rect(ctx, GAME_WIDTH - 8, GAME_HEIGHT - wrapHeight, 8, wrapHeight, COLORS.city)
+  })
+}
+
+export function createTextures(scene: Phaser.Scene): void {
+  makeBackgrounds(scene)
+
+  for (let tiles = 1; tiles <= 20; tiles += 1) {
+    makePlatform(scene, tiles)
+  }
+
+  makeTexture(scene, 'wall', 16, 48, (ctx) => {
+    rect(ctx, 0, 0, 16, 48, COLORS.wallBody)
+    rect(ctx, 0, 0, 16, 3, COLORS.wallTop)
+    rect(ctx, 0, 3, 2, 45, COLORS.platShade)
+    rect(ctx, 14, 0, 2, 48, COLORS.wallDark)
+    for (let y = 8; y < 44; y += 8) {
+      rect(ctx, 5, y, 6, 2, COLORS.platDark)
+      rect(ctx, 4, y + 4, 8, 1, COLORS.platShade)
+    }
+  })
+
+  makeTexture(scene, 'orb', 10, 10, (ctx) => {
+    for (let y = 0; y < 10; y += 1) {
+      const half = Math.round(5 - Math.abs(y - 4.5))
+      rect(ctx, 5 - half, y, half * 2, 1, COLORS.orb)
+    }
+    rect(ctx, 4, 2, 2, 2, COLORS.orbLight)
+    rect(ctx, 3, 4, 1, 1, COLORS.orbLight)
+    rect(ctx, 5, 6, 2, 1, COLORS.orbDark)
+  })
+
+  makeTexture(scene, 'dust', 4, 4, (ctx) => {
+    rect(ctx, 1, 0, 2, 4, '#dff8ff')
+    rect(ctx, 0, 1, 4, 2, '#dff8ff')
+  })
+
+  makeTexture(scene, 'player-idle', 12, 20, (ctx) => drawRunner(ctx, 'idle'))
+  makeTexture(scene, 'player-run-0', 12, 20, (ctx) => drawRunner(ctx, 'run0'))
+  makeTexture(scene, 'player-run-1', 12, 20, (ctx) => drawRunner(ctx, 'run1'))
+  makeTexture(scene, 'player-jump', 12, 20, (ctx) => drawRunner(ctx, 'jump'))
+  makeTexture(scene, 'player-wall', 12, 20, (ctx) => drawRunner(ctx, 'wall'))
+
+  makeTexture(scene, 'btn-left', 40, 40, (ctx) => {
+    drawButtonBackground(ctx, 40, false)
+    drawArrow(ctx, 20, 20, 1, COLORS.windowCyan)
+  })
+
+  makeTexture(scene, 'btn-right', 40, 40, (ctx) => {
+    drawButtonBackground(ctx, 40, false)
+    drawArrow(ctx, 20, 20, -1, COLORS.windowCyan)
+  })
+
+  makeTexture(scene, 'btn-jump', 48, 48, (ctx) => {
+    drawButtonBackground(ctx, 48, true)
+
+    // Flecha hacia arriba
+    for (let i = 0; i < 10; i += 1) {
+      const half = Math.floor(i / 2) + 1
+      rect(ctx, 24 - half, 20 + i, half * 2, 1, COLORS.windowCyan)
+    }
+    rect(ctx, 23, 29, 2, 9, COLORS.windowCyan)
+    rect(ctx, 23, 29, 1, 9, COLORS.orbLight)
+    rect(ctx, 20, 37, 8, 1, COLORS.orbLight)
+  })
+}
