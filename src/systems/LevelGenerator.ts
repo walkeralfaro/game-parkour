@@ -1,8 +1,19 @@
 import Phaser from 'phaser'
+import type { ChunkType, EnemyType } from '../game/levels/types'
+import { Core } from '../objects/collectibles/Core'
 import { Orb } from '../objects/collectibles/Orb'
+import type { Enemy } from '../objects/enemies/Enemy'
+import { createEnemy } from '../objects/enemies/enemyFactory'
 
 const TILE = 16
 const GROUND_Y = 232
+
+export interface LevelGeneratorOptions {
+  seed?: string
+  collectibles?: 'both' | 'orbs' | 'cores' | 'none'
+  enemies?: 'both' | 'sweeper' | 'sentry' | 'none'
+  chunkTypes?: readonly ChunkType[]
+}
 
 interface ChunkRecord {
   endX: number
@@ -12,16 +23,29 @@ interface ChunkRecord {
 export class LevelGenerator {
   readonly platforms: Phaser.Physics.Arcade.StaticGroup
   readonly orbGroup: Phaser.GameObjects.Group
+  readonly coreGroup: Phaser.GameObjects.Group
+  readonly enemyGroup: Phaser.GameObjects.Group
 
   private readonly scene: Phaser.Scene
+  private readonly rng: Phaser.Math.RandomDataGenerator
+  private readonly options: Required<LevelGeneratorOptions>
   private cursorX = 0
   private chunkObjects: Phaser.GameObjects.GameObject[] = []
   private chunks: ChunkRecord[] = []
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, options: LevelGeneratorOptions = {}) {
     this.scene = scene
+    this.rng = new Phaser.Math.RandomDataGenerator([options.seed ?? 'neon-parkour-endless'])
+    this.options = {
+      seed: options.seed ?? 'neon-parkour-endless',
+      collectibles: options.collectibles ?? 'both',
+      enemies: options.enemies ?? 'none',
+      chunkTypes: options.chunkTypes ?? ['flat', 'gap', 'stairs', 'pillars', 'wall', 'bridge'],
+    }
     this.platforms = scene.physics.add.staticGroup()
     this.orbGroup = scene.add.group()
+    this.coreGroup = scene.add.group()
+    this.enemyGroup = scene.add.group()
   }
 
   generateInitial(startX: number): void {
@@ -63,7 +87,7 @@ export class LevelGenerator {
     const difficulty = Phaser.Math.Clamp((startX - 280) / 5200, 0, 1)
     this.beginChunk()
 
-    let bag: string[]
+    let bag: ChunkType[]
     if (difficulty < 0.2) {
       bag = ['flat', 'flat', 'gap', 'stairs', 'pillars', 'bridge']
     } else if (difficulty < 0.55) {
@@ -71,8 +95,10 @@ export class LevelGenerator {
     } else {
       bag = ['gap', 'gap', 'stairs', 'pillars', 'pillars', 'wall', 'wall', 'bridge', 'bridge']
     }
+    bag = bag.filter((type) => this.options.chunkTypes.includes(type))
+    if (bag.length === 0) bag = ['flat']
 
-    const type = bag[Phaser.Math.Between(0, bag.length - 1)]
+    const type = this.rng.pick(bag)
     let width = 0
 
     switch (type) {
@@ -97,6 +123,8 @@ export class LevelGenerator {
     }
 
     this.cursorX = startX + width
+    this.maybeSpawnCore(startX, width)
+    this.maybeSpawnEnemy(startX, width, type)
     this.endChunk()
   }
 
@@ -113,7 +141,7 @@ export class LevelGenerator {
     const width = 8 * TILE
     this.addGround(startX, 8)
 
-    if (Math.random() < 0.7) {
+    if (this.rng.frac() < 0.7) {
       this.addPlatform(startX + 40, GROUND_Y - 56, 3)
       this.addOrb(startX + 64, GROUND_Y - 72)
     }
@@ -233,11 +261,49 @@ export class LevelGenerator {
     return wall
   }
 
-  private addOrb(x: number, y: number): Orb {
+  private addOrb(x: number, y: number): void {
+    if (this.options.collectibles !== 'both' && this.options.collectibles !== 'orbs') return
     const orb = new Orb(this.scene, x, y)
 
     this.orbGroup.add(orb)
     this.chunkObjects.push(orb)
-    return orb
+  }
+
+  private addCore(x: number, y: number): void {
+    const core = new Core(this.scene, x, y)
+
+    this.coreGroup.add(core)
+    this.chunkObjects.push(core)
+  }
+
+  private maybeSpawnCore(startX: number, width: number): void {
+    if (this.options.collectibles !== 'both' && this.options.collectibles !== 'cores') return
+    if (this.rng.frac() > 0.45) return
+    this.addCore(startX + Math.max(24, width / 2), GROUND_Y - 76)
+  }
+
+  private maybeSpawnEnemy(startX: number, width: number, chunkType: ChunkType): void {
+    if (this.options.enemies === 'none') return
+    if (this.rng.frac() > 0.4) return
+
+    const setting = this.options.enemies
+    let enemyType: EnemyType
+    if (setting === 'both') {
+      enemyType = this.rng.frac() < 0.5 ? 'sweeper' : 'sentry'
+    } else {
+      enemyType = setting
+    }
+    // El barredor necesita suelo continuo bajo su patrulla.
+    if (enemyType === 'sweeper' && chunkType !== 'flat') return
+
+    const x = startX + Math.max(48, width / 2)
+    const y = enemyType === 'sweeper' ? GROUND_Y - 6 : GROUND_Y - 58
+    const enemy: Enemy = createEnemy(this.scene, { type: enemyType, mode: 'patrol', x, y })
+
+    if (enemyType === 'sweeper') {
+      this.scene.physics.add.collider(enemy, this.platforms)
+    }
+    this.enemyGroup.add(enemy)
+    this.chunkObjects.push(enemy)
   }
 }

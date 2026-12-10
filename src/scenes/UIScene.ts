@@ -21,6 +21,10 @@ export class UIScene extends Phaser.Scene {
   private chainText!: Phaser.GameObjects.Text
   private muteText!: Phaser.GameObjects.Text
   private pauseText!: Phaser.GameObjects.Text
+  private jetpackLabel!: Phaser.GameObjects.Text
+  private jetpackBarBg!: Phaser.GameObjects.Rectangle
+  private jetpackBarFill!: Phaser.GameObjects.Rectangle
+  private testButton!: Phaser.GameObjects.Text
   private pauseOverlay!: Phaser.GameObjects.Container
   private hintPanel!: Phaser.GameObjects.Container
   private hintIcons!: Phaser.GameObjects.Container
@@ -106,6 +110,39 @@ export class UIScene extends Phaser.Scene {
       this.gs.toggleMute()
     })
 
+    this.jetpackLabel = this.add
+      .text(8, 34, 'JETPACK', { ...style, fontSize: '7px', color: '#7df9ff' })
+      .setScrollFactor(0)
+      .setDepth(10)
+      .setVisible(false)
+
+    this.jetpackBarBg = this.add
+      .rectangle(54, 37, 92, 5, 0x101a30, 0.85)
+      .setOrigin(0, 0.5)
+      .setScrollFactor(0)
+      .setDepth(9)
+      .setVisible(false)
+
+    this.jetpackBarFill = this.add
+      .rectangle(54, 37, 92, 5, 0x7df9ff, 0.95)
+      .setOrigin(0, 0.5)
+      .setScrollFactor(0)
+      .setDepth(10)
+      .setVisible(false)
+
+    this.testButton = this.add
+      .text(472, 34, 'LAB [T]', { ...style, fontSize: '8px', color: '#ffd479' })
+      .setOrigin(1, 0)
+      .setScrollFactor(0)
+      .setDepth(10)
+      .setInteractive({ useHandCursor: true })
+      .setVisible(false)
+
+    this.testButton.on('pointerdown', () => {
+      audio.resume()
+      this.gs.toggleTestMenu()
+    })
+
     const forceTouch = new URLSearchParams(window.location.search).has('touch')
 
     this.hasTouch =
@@ -163,6 +200,18 @@ export class UIScene extends Phaser.Scene {
       this.tertiaryText.setText('')
       this.chainText.setText(`RÉCORD ${hud.record} m`).setColor('#5c7ba8')
       this.timeText.setText('')
+    }
+
+    this.testButton.setVisible(hud.testMode)
+
+    const jetpackVisible = hud.jetpackFuel !== null
+    this.jetpackLabel.setVisible(jetpackVisible)
+    this.jetpackBarBg.setVisible(jetpackVisible)
+    this.jetpackBarFill.setVisible(jetpackVisible)
+    if (hud.jetpackFuel !== null) {
+      const pct = Phaser.Math.Clamp(hud.jetpackFuel, 0, 1)
+      this.jetpackBarFill.setScale(pct, 1)
+      this.jetpackBarFill.setFillStyle(pct < 0.25 ? 0xff6b6b : 0x7df9ff, 0.95)
     }
 
     if (hud.muted) {

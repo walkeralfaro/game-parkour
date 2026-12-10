@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import type { EnemyType } from '../../game/levels/types'
-import type { Player } from '../Player'
+import type { Player } from '../players/Player'
 
 export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body

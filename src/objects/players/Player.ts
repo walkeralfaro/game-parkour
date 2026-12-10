@@ -13,6 +13,30 @@ function approach(value: number, target: number, amount: number): number {
   return Math.max(value - amount, target)
 }
 
+export function registerRunnerAnimations(anims: Phaser.Animations.AnimationManager): void {
+  if (!anims.exists('runner-idle')) {
+    anims.create({
+      key: 'runner-idle',
+      repeat: -1,
+      frames: [
+        { key: 'player-idle', duration: 950 },
+        { key: 'player-idle-breathe', duration: 750 },
+        { key: 'player-idle', duration: 950 },
+        { key: 'player-idle-blink', duration: 130 },
+      ],
+    })
+  }
+
+  if (!anims.exists('runner-run')) {
+    anims.create({
+      key: 'runner-run',
+      repeat: -1,
+      frameRate: 9,
+      frames: [{ key: 'player-run-0' }, { key: 'player-run-1' }],
+    })
+  }
+}
+
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body
 
@@ -32,14 +56,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private wasGrounded = false
   private wallDir = 0
   private wallJumpLockUntil = 0
-  private runTimer = 0
-  private runFrame = 0
   private facing = 1
   private invulnUntil = 0
   private airDashUsed = false
   private airDashUnlocked = false
 
+  protected idleAnimationKey = 'runner-idle'
+  protected runAnimationKey = 'runner-run'
+  protected idleTextureKey = 'player-idle'
+  protected jumpTextureKey = 'player-jump'
+  protected wallTextureKey = 'player-wall'
+  protected allowDoubleJump = true
+
   public alive = true
+  public jetpackFuel: number | null = null
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player-idle')
@@ -107,7 +137,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.jump(-this.jumpSpeed)
         this.jumpsUsed = 1
         this.lastGroundedAt = -9999
-      } else if (this.jumpsUsed < 2) {
+      } else if (this.allowDoubleJump && this.jumpsUsed < 2) {
         this.jump(-this.doubleJumpSpeed)
         this.jumpsUsed = 2
         this.scene.events.emit('fx-doublejump', this.x, this.y)
@@ -162,7 +192,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.setFlipX(this.facing < 0)
     }
 
-    this.updateTexture(grounded, dir, delta)
+    this.updateSpecial(time, delta, input, grounded, this.wallDir, this.facing)
+    this.updateTexture(grounded, dir)
 
     // Parpadeo de invulnerabilidad.
     if (this.invulnUntil > time) {
@@ -190,24 +221,38 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.scene.events.emit('fx-walljump', this.x, this.y)
   }
 
-  private updateTexture(grounded: boolean, dir: number, delta: number): void {
-    if (!grounded) {
+  protected stopAnimation(): void {
+    if (this.anims.isPlaying) {
       this.anims.stop()
-      this.setTexture(this.wallDir !== 0 ? 'player-wall' : 'player-jump')
+    }
+  }
+
+  protected getAirTextureKey(): string {
+    return this.jumpTextureKey
+  }
+
+  protected updateSpecial(
+    _time: number,
+    _delta: number,
+    _input: PlayerInput,
+    _grounded: boolean,
+    _wallDir: number,
+    _facing: number,
+  ): void {
+    // El runner no tiene habilidad especial; AstronautPlayer sí (jetpack).
+  }
+
+  private updateTexture(grounded: boolean, dir: number): void {
+    if (!grounded) {
+      this.stopAnimation()
+      this.setTexture(this.wallDir !== 0 ? this.wallTextureKey : this.getAirTextureKey())
       return
     }
 
     if (dir !== 0) {
-      this.anims.stop()
-      this.runTimer += delta
-      if (this.runTimer >= 110) {
-        this.runTimer = 0
-        this.runFrame = this.runFrame === 0 ? 1 : 0
-      }
-      this.setTexture(this.runFrame === 0 ? 'player-run-0' : 'player-run-1')
+      this.anims.play(this.runAnimationKey, true)
     } else {
-      this.runTimer = 0
-      this.anims.play('player-idle', true)
+      this.anims.play(this.idleAnimationKey, true)
     }
   }
 
@@ -215,8 +260,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (!this.alive) return
 
     this.alive = false
-    this.anims.stop()
-    this.setTexture('player-jump')
+    this.stopAnimation()
+    this.setTexture(this.jumpTextureKey)
     this.setTint(0xff5555)
     this.body.setVelocity(0, 0)
     this.body.setAllowGravity(false)
@@ -235,8 +280,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.setVelocity(0, 0)
     this.clearTint()
     this.setAlpha(1)
-    this.anims.stop()
-    this.setTexture('player-idle')
+    this.stopAnimation()
+    this.setTexture(this.idleTextureKey)
     this.grantInvulnerability(950)
   }
 }

@@ -25,6 +25,12 @@ const COLORS = {
   playerLight: '#ffd479',
   playerDark: '#b8641a',
   playerShoe: '#5c2f0c',
+  astroSuit: '#dfe9f7',
+  astroShade: '#9fb4d8',
+  astroDark: '#33415e',
+  astroTank: '#7df9ff',
+  astroNozzle: '#5c7ba8',
+  astroBoot: '#26345a',
   visor: '#1b1030',
   eye: '#fff6d8',
   scarf: '#b45cff',
@@ -167,6 +173,103 @@ function drawRunner(ctx: CanvasRenderingContext2D, pose: RunnerPose): void {
     rect(ctx, 7, 14, 3, 4, D)
     rect(ctx, 3, 18, 3, 2, SH)
     rect(ctx, 7, 18, 3, 2, SH)
+  }
+}
+
+type AstronautPose =
+  | 'idle'
+  | 'breathe'
+  | 'blink'
+  | 'run0'
+  | 'run1'
+  | 'jump'
+  | 'wall'
+  | 'jetpack'
+
+function drawAstronaut(ctx: CanvasRenderingContext2D, pose: AstronautPose): void {
+  const S = COLORS.astroSuit
+  const SH = COLORS.astroShade
+  const D = COLORS.astroDark
+  const T = COLORS.astroTank
+  const NZ = COLORS.astroNozzle
+  const BT = COLORS.astroBoot
+  const lift = pose === 'breathe' ? 1 : 0
+
+  // Mochila jetpack (detrás, a la izquierda)
+  rect(ctx, 0, 7 - lift, 2, 7, D)
+  rect(ctx, 0, 7 - lift, 1, 5, T)
+  rect(ctx, 0, 14, 2, 2, NZ)
+  if (pose === 'jetpack') {
+    rect(ctx, 0, 16, 2, 2, '#ff9f1c')
+    rect(ctx, 0, 18, 1, 2, '#ffd479')
+  }
+  // Manguera casco-mochila
+  rect(ctx, 2, 6 - lift, 2, 1, D)
+
+  // Casco
+  rect(ctx, 3, 1 - lift, 7, 6, S)
+  rect(ctx, 3, 1 - lift, 7, 2, '#ffffff')
+  rect(ctx, 5, 3 - lift, 4, 3, COLORS.visor)
+  if (pose !== 'blink') {
+    rect(ctx, 7, 4 - lift, 2, 1, COLORS.orb)
+  }
+
+  // Torso
+  rect(ctx, 3, 7 - lift, 7, 7 + lift, S)
+  rect(ctx, 3, 7 - lift, 2, 7 + lift, SH)
+  rect(ctx, 8, 7 - lift, 2, 7 + lift, SH)
+  rect(ctx, 5, 9 - lift, 3, 3, D)
+  rect(ctx, 6, 10 - lift, 1, 1, T)
+
+  // Brazos
+  if (pose === 'idle' || pose === 'breathe' || pose === 'blink') {
+    rect(ctx, 2, 8 - lift, 1, 5 + lift, D)
+    rect(ctx, 10, 8 - lift, 1, 5 + lift, D)
+  } else if (pose === 'run0') {
+    rect(ctx, 1, 9, 2, 3, D)
+    rect(ctx, 10, 8, 1, 4, D)
+  } else if (pose === 'run1') {
+    rect(ctx, 2, 8, 1, 4, D)
+    rect(ctx, 9, 9, 2, 3, D)
+  } else if (pose === 'jetpack') {
+    rect(ctx, 1, 8, 2, 4, D)
+    rect(ctx, 10, 8, 1, 4, D)
+  } else {
+    rect(ctx, 1, 6, 2, 4, D)
+    rect(ctx, 10, 6, 1, 4, D)
+  }
+
+  // Piernas
+  if (pose === 'run0') {
+    rect(ctx, 3, 14, 3, 3, SH)
+    rect(ctx, 7, 14, 3, 5, SH)
+    rect(ctx, 2, 17, 3, 2, BT)
+    rect(ctx, 7, 18, 4, 2, BT)
+  } else if (pose === 'run1') {
+    rect(ctx, 3, 14, 3, 5, SH)
+    rect(ctx, 7, 14, 3, 3, SH)
+    rect(ctx, 3, 18, 4, 2, BT)
+    rect(ctx, 8, 17, 3, 2, BT)
+  } else if (pose === 'jump') {
+    rect(ctx, 3, 14, 3, 3, SH)
+    rect(ctx, 7, 14, 4, 2, SH)
+    rect(ctx, 2, 16, 3, 2, BT)
+    rect(ctx, 8, 16, 3, 2, BT)
+  } else if (pose === 'wall') {
+    rect(ctx, 3, 14, 3, 3, SH)
+    rect(ctx, 7, 14, 3, 4, SH)
+    rect(ctx, 2, 17, 3, 2, BT)
+    rect(ctx, 7, 17, 4, 2, BT)
+  } else if (pose === 'jetpack') {
+    rect(ctx, 3, 14, 2, 4, SH)
+    rect(ctx, 7, 14, 2, 4, SH)
+    rect(ctx, 3, 17, 2, 2, BT)
+    rect(ctx, 7, 17, 2, 2, BT)
+  } else {
+    rect(ctx, 3, 14, 3, 4, SH)
+    rect(ctx, 7, 14, 3, 4, SH)
+    rect(ctx, 3, 18, 3, 2, BT)
+    rect(ctx, 7, 18, 3, 2, BT)
   }
 }
 
@@ -421,6 +524,14 @@ export function createTextures(scene: Phaser.Scene): void {
   makeTexture(scene, 'player-run-1', 12, 20, (ctx) => drawRunner(ctx, 'run1'))
   makeTexture(scene, 'player-jump', 12, 20, (ctx) => drawRunner(ctx, 'jump'))
   makeTexture(scene, 'player-wall', 12, 20, (ctx) => drawRunner(ctx, 'wall'))
+  makeTexture(scene, 'astro-idle', 12, 20, (ctx) => drawAstronaut(ctx, 'idle'))
+  makeTexture(scene, 'astro-idle-breathe', 12, 20, (ctx) => drawAstronaut(ctx, 'breathe'))
+  makeTexture(scene, 'astro-idle-blink', 12, 20, (ctx) => drawAstronaut(ctx, 'blink'))
+  makeTexture(scene, 'astro-run-0', 12, 20, (ctx) => drawAstronaut(ctx, 'run0'))
+  makeTexture(scene, 'astro-run-1', 12, 20, (ctx) => drawAstronaut(ctx, 'run1'))
+  makeTexture(scene, 'astro-jump', 12, 20, (ctx) => drawAstronaut(ctx, 'jump'))
+  makeTexture(scene, 'astro-wall', 12, 20, (ctx) => drawAstronaut(ctx, 'wall'))
+  makeTexture(scene, 'astro-jetpack', 12, 20, (ctx) => drawAstronaut(ctx, 'jetpack'))
 
   makeTexture(scene, 'btn-left', 40, 40, (ctx) => {
     drawButtonBackground(ctx, 40, false)

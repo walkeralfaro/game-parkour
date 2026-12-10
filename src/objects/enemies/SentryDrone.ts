@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { audio } from '../../game/audio'
 import type { EnemyMode } from '../../game/levels/types'
-import type { Player } from '../Player'
+import type { Player } from '../players/Player'
 import { Enemy } from './Enemy'
 
 type SentryState = 'idle' | 'charge' | 'fire' | 'cool'

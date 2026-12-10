@@ -3,7 +3,14 @@ import { audio } from '../game/audio'
 import { DEFAULT_BACKGROUND_ID, getBackgroundDefinition } from '../game/backgrounds'
 import { GAME_HEIGHT, GAME_WIDTH } from '../game/config'
 import { getContinueLevelId, getLevel } from '../game/levels'
-import { getEndlessRecord, hasAirDash, loadSave } from '../game/save'
+import {
+  getEndlessRecord,
+  getSelectedCharacterId,
+  hasAirDash,
+  loadSave,
+  setSelectedCharacterId,
+} from '../game/save'
+import type { PlayableCharacterId } from '../game/save'
 import { ParallaxBackground } from '../systems/ParallaxBackground'
 import { addTextButton, UI_FONT } from '../game/ui'
 import type { GameSceneData } from './GameScene'
@@ -11,6 +18,9 @@ import type { GameSceneData } from './GameScene'
 export class MenuScene extends Phaser.Scene {
   private started = false
   private background!: ParallaxBackground
+  private characterButton: Phaser.GameObjects.Text | null = null
+  private menuRunner: Phaser.GameObjects.Image | null = null
+  private characterId: PlayableCharacterId = 'runner'
 
   constructor() {
     super('MenuScene')
@@ -51,10 +61,17 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(10)
 
+    this.characterId = getSelectedCharacterId()
+
     const runner = this.add
-      .image(GAME_WIDTH / 2, 136, 'player-run-0')
+      .image(
+        GAME_WIDTH / 2,
+        136,
+        this.characterId === 'astronaut' ? 'astro-run-0' : 'player-run-0',
+      )
       .setScale(2.6)
       .setDepth(10)
+    this.menuRunner = runner
 
     this.tweens.add({
       targets: runner,
@@ -65,6 +82,10 @@ export class MenuScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     })
 
+    addTextButton(this, GAME_WIDTH - 38, 14, 'LAB TEST', () => {
+      this.startLevel({ mode: 'test' })
+    }, { size: 8, color: '#ffd479' }).setDepth(10)
+
     const save = loadSave()
     const nextId = getContinueLevelId()
     const nextLevel = getLevel(nextId)
@@ -74,7 +95,7 @@ export class MenuScene extends Phaser.Scene {
     const continueButton = addTextButton(
       this,
       GAME_WIDTH / 2,
-      174,
+      160,
       `JUGAR   ${nextLevel.id} ${nextLevel.name.toUpperCase()}`,
       () => this.startLevel({ mode: 'campaign', levelId: nextId }),
       { size: 11 },
@@ -83,7 +104,7 @@ export class MenuScene extends Phaser.Scene {
     addTextButton(
       this,
       GAME_WIDTH / 2,
-      196,
+      182,
       'SELECCIÓN DE NIVEL',
       () => this.openLevelSelect(),
       { size: 10, color: '#cfe8ff' },
@@ -92,10 +113,19 @@ export class MenuScene extends Phaser.Scene {
     addTextButton(
       this,
       GAME_WIDTH / 2,
-      218,
+      204,
       'CARRERA LIBRE',
       () => this.startLevel({ mode: 'endless' }),
       { size: 10, color: '#ffd479' },
+    )
+
+    this.characterButton = addTextButton(
+      this,
+      GAME_WIDTH / 2,
+      226,
+      this.characterId === 'astronaut' ? 'PERSONAJE: ASTRONAUTA' : 'PERSONAJE: RUNNER',
+      () => this.toggleCharacter(),
+      { size: 9, color: '#cfe8ff' },
     )
 
     const progress = hasAirDash()
@@ -113,7 +143,7 @@ export class MenuScene extends Phaser.Scene {
       .setDepth(10)
 
     this.add
-      .text(GAME_WIDTH / 2, 254, 'ESPACIO: JUGAR   ·   2: NIVELES   ·   3: LIBRE   ·   M: SONIDO', {
+      .text(GAME_WIDTH / 2, 254, 'ESPACIO: JUGAR   ·   2: NIVELES   ·   3: LIBRE   ·   C: PERSONAJE   ·   M: SONIDO', {
         fontFamily: UI_FONT,
         fontSize: '7px',
         color: '#3d5578',
@@ -150,6 +180,7 @@ export class MenuScene extends Phaser.Scene {
     keyboard?.on('keydown-L', () => this.openLevelSelect())
     keyboard?.on('keydown-THREE', () => this.startLevel({ mode: 'endless' }))
     keyboard?.on('keydown-F', () => this.startLevel({ mode: 'endless' }))
+    keyboard?.on('keydown-C', () => this.toggleCharacter())
     keyboard?.on('keydown-M', () => {
       audio.resume()
       audio.toggleMute()
@@ -159,6 +190,18 @@ export class MenuScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     this.background.drift(delta, 0.006, 0.014)
     this.background.advanceAmbient(delta)
+  }
+
+  private toggleCharacter(): void {
+    if (this.started) return
+    this.characterId = this.characterId === 'astronaut' ? 'runner' : 'astronaut'
+    setSelectedCharacterId(this.characterId)
+    this.characterButton?.setText(
+      this.characterId === 'astronaut' ? 'PERSONAJE: ASTRONAUTA' : 'PERSONAJE: RUNNER',
+    )
+    this.menuRunner?.setTexture(this.characterId === 'astronaut' ? 'astro-run-0' : 'player-run-0')
+    audio.resume()
+    audio.select()
   }
 
   private openLevelSelect(): void {

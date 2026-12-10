@@ -1,3 +1,5 @@
+import type { BackgroundId } from '../backgrounds'
+
 export type ChunkType = 'flat' | 'gap' | 'stairs' | 'pillars' | 'wall' | 'bridge'
 
 export type EnemyType = 'sweeper' | 'sentry'
@@ -50,7 +52,7 @@ export interface LevelDefinition {
   id: string
   district: number
   districtName: string
-  backgroundId: string
+  backgroundId: BackgroundId
   name: string
   tagline: string
   seed: number

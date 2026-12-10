@@ -77,7 +77,8 @@ Las muertes cuentan para el rango, pero nunca bloquean el avance.
 | --- | --- | --- | --- |
 | Moverse | `A` / `D` o flechas | Botones `←` `→` | D-pad o stick izquierdo |
 | Saltar | `Espacio`, `W` o `↑` | Botón de salto | `A` |
-| Doble salto | Saltar otra vez en el aire | Igual | `A` otra vez en el aire |
+| Doble salto | Saltar otra vez en el aire (runner) | Igual | `A` otra vez en el aire |
+| Jetpack (astronauta) | Mantener salto en el aire | Mantener botón de salto | Mantener `A` |
 | Wall slide / wall jump | Pegarse a una pared y saltar | Igual | Igual |
 | Impulso aéreo | `Shift` (desbloqueable) | Botón de impulso | `X` (desbloqueable) |
 | Pausa | `P` o `Esc` | Botón `II` del HUD | `Start` |
@@ -146,6 +147,26 @@ nivel en `localStorage`.
 - No se usa en el vertical slice; los niveles del Distrito 1 están diseñados
   para ser completables sin él.
 
+### 5.7 Personajes jugables
+- **Runner** (por defecto): doble salto al volver a pulsar salto en el aire.
+- **Astronauta:** sin doble salto. Si mantiene el salto en el aire unos 140 ms, se
+  enciende el jetpack: empuje hacia arriba, chorro de partículas y animación propia.
+  Consume combustible (barra en el HUD) y se recarga al tocar suelo o pared.
+- Ambos comparten salto simple, coyote time, buffer, wall-jump e impulso aéreo si
+  está desbloqueado, y tienen animación propia de idle, correr, saltar y pared.
+- La selección se cambia en el menú (botón PERSONAJE o tecla `C`) y se conserva en
+  el guardado.
+
+### 5.8 Laboratorio de pruebas (solo desarrollo)
+- Nivel infinito y procedural con semilla, solo para probar sistemas en desarrollo;
+  no forma parte de la campaña ni guarda récords.
+- Se entra desde `LAB TEST` en el menú principal. Con `T` o el botón `LAB` del HUD
+  se abre su menú, que permite elegir personaje, fondo, coleccionables (orbes y/o
+  núcleos), enemigos (barredor/vigía) y tipos de chunk, además de la semilla.
+  Valores por defecto: runner, fondo del Distrito 1, todo activado, semilla
+  `test-lab`. Aplicar reinicia el laboratorio con los ajustes.
+- La generación usa un `RandomDataGenerator` sembrado: misma semilla, mismo curso.
+
 ---
 
 ## 6. Mundo y distritos
@@ -176,7 +197,7 @@ Cada nivel se compone de **beats**:
 - `finale`: baliza, persecución o jefe.
 
 El relleno entre beats se genera con semilla fija, así el nivel es estable y
-aprendible. La **Carrera libre** conserva la generación infinita original.
+aprendible. La **Carrera libre** también genera con semilla fija.
 
 **Excepción: 1-1 es un tutorial fijo.** No usa beats ni relleno procedural: su
 trazado está definido a mano en `district1.ts` y muestra leyendas contextuales
@@ -344,7 +365,13 @@ src/
       district1.ts           Definición de los 4 niveles
       index.ts               Registro y orden de campaña
   objects/
-    Player.ts
+    players/
+      Player.ts              Runner: movimiento parkour y sus animaciones
+      AstronautPlayer.ts     Astronauta: jetpack y sus animaciones
+    collectibles/
+      Collectible.ts         Base con pulso y captura
+      Orb.ts                 Fragmento
+      Core.ts                Núcleo/reliquia
     enemies/
       Enemy.ts               Base
       Sweeper.ts             Barredor
@@ -357,6 +384,7 @@ src/
     MenuScene.ts
     LevelSelectScene.ts
     GameScene.ts
+    TestMenuScene.ts         Menú del laboratorio de pruebas
     UIScene.ts
 ```
 

@@ -1,5 +1,7 @@
 export type Rank = 'S' | 'A' | 'B' | 'C'
 
+export type PlayableCharacterId = 'runner' | 'astronaut'
+
 export interface LevelResult {
   levelId: string
   timeMs: number
@@ -18,6 +20,7 @@ export interface SaveData {
   results: Record<string, LevelResult>
   endlessRecord: number
   airDashUnlocked: boolean
+  characterId: PlayableCharacterId
 }
 
 const SAVE_KEY = 'neon-parkour-save'
@@ -62,6 +65,7 @@ export function loadSave(): SaveData {
             ? parsed.endlessRecord
             : readLegacyRecord(),
         airDashUnlocked: parsed.airDashUnlocked === true,
+        characterId: parsed.characterId === 'astronaut' ? 'astronaut' : 'runner',
       }
     }
   } catch {
@@ -74,6 +78,7 @@ export function loadSave(): SaveData {
     results: {},
     endlessRecord: readLegacyRecord(),
     airDashUnlocked: false,
+    characterId: 'runner',
   }
 }
 
@@ -131,5 +136,16 @@ export function saveAirDashUnlocked(): void {
   const save = loadSave()
   if (save.airDashUnlocked) return
   save.airDashUnlocked = true
+  writeSave(save)
+}
+
+export function getSelectedCharacterId(): PlayableCharacterId {
+  return loadSave().characterId
+}
+
+export function setSelectedCharacterId(characterId: PlayableCharacterId): void {
+  const save = loadSave()
+  if (save.characterId === characterId) return
+  save.characterId = characterId
   writeSave(save)
 }

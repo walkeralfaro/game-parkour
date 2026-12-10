@@ -26,7 +26,8 @@ npm run preview
 | --- | --- | --- | --- |
 | Moverse | `A` / `D` o flechas | Botones `←` `→` | D-pad o stick izquierdo |
 | Saltar | `Espacio`, `W` o `↑` | Botón de salto | `A` |
-| Doble salto | Saltar otra vez en el aire | Igual | `A` otra vez |
+| Doble salto | Saltar otra vez en el aire (runner) | Igual | `A` otra vez |
+| Jetpack (astronauta) | Mantener salto en el aire | Mantener salto | Mantener `A` |
 | Salto en pared | Salta pegado a una pared | Igual | Igual |
 | Impulso aéreo | `Shift` (desbloqueable) | Botón de impulso | `X` (desbloqueable) |
 | Pausa | `P` o `Esc` | Botón `II` del HUD | `Start` |
@@ -43,7 +44,7 @@ En escritorio puedes forzar los controles táctiles con `?touch=1`.
 - **Cadena:** encadena saltos, paredes, pisotones y orbes para subir el
   multiplicador x1–x8.
 - **Rangos:** S, A, B y C según núcleos, fragmentos, tiempo y muertes.
-- **Carrera libre:** el modo infinito original, con récord de distancia.
+- **Carrera libre:** el modo infinito, generado con semilla fija, con récord de distancia.
 
 ### Señales
 
@@ -99,25 +100,33 @@ src/
       district1.ts            Los 4 niveles del Distrito 1
       index.ts                Registro y orden de campaña
   objects/
-    Player.ts                 Movimiento parkour
+    players/
+      Player.ts               Runner: movimiento parkour y animaciones
+      AstronautPlayer.ts      Astronauta: jetpack y animaciones
+    collectibles/
+      Collectible.ts          Base: pulso y captura animada
+      Orb.ts                  Fragmento
+      Core.ts                 Núcleo/reliquia
     enemies/
       Enemy.ts                Clase base
       Sweeper.ts              Barredor
       SentryDrone.ts          Dron Vigía / perseguidor
   systems/
     LevelBuilder.ts           Niveles de campaña por beats o layout fijo
-    LevelGenerator.ts         Generación infinita (Carrera libre)
+    LevelGenerator.ts         Generación infinita sembrada (Carrera libre y laboratorio)
+    ParallaxBackground.ts     Fondo parallax desde una definición por escenario
   scenes/
     BootScene.ts              Genera texturas
     MenuScene.ts              Menú principal
     LevelSelectScene.ts       Selección de nivel
     GameScene.ts              Partida, objetivos y resultados
+    TestMenuScene.ts          Menú del laboratorio de pruebas
     UIScene.ts                HUD y controles táctiles
 ```
 
 ## Ajustes rápidos
 
-Sensación de movimiento en `src/objects/Player.ts`:
+Sensación de movimiento del runner en `src/objects/players/Player.ts`:
 
 - `moveSpeed`, `groundAccel`, `airAccel`, `jumpSpeed`, `doubleJumpSpeed`.
 - `coyoteMs`, `bufferMs`.
@@ -145,6 +154,13 @@ Vertical slice del Distrito 1 completo:
 - Animaciones pulidas: idle con respiración y parpadeo, fragmentos y núcleos con
   pulso y captura animada, y fondo nocturno ambientado (destellos, halo, balizas y
   lluvia) definido por escenario e independiente de la escena.
+- Segundo personaje jugable: el astronauta (sin doble salto), con jetpack de
+  pulsación mantenida, partículas de chorro y barra de combustible; se elige en el
+  menú (botón PERSONAJE o tecla `C`) y la elección se guarda.
+- Laboratorio de pruebas (`LAB TEST` en el menú, tecla `T` dentro): nivel infinito
+  procedural con semilla para probar personajes, fondos, coleccionables, enemigos
+  y plataformas; sus ajustes se aplican reiniciando el laboratorio y no guarda
+  récords.
 
 Pendiente para siguientes iteraciones: Distritos 2–5, jefe EL VIGÍA, Impulso
 aéreo jugable, torretas, minas y peligros avanzados.

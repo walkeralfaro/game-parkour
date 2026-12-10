@@ -4,21 +4,18 @@ import { DEFAULT_BACKGROUND_ID, getBackgroundDefinition } from '../game/backgrou
 import { GAME_HEIGHT, GAME_WIDTH } from '../game/config'
 import { getContinueLevelId, getLevel, getNextLevelId } from '../game/levels'
 import type { HintId, HintTrigger, LevelDefinition } from '../game/levels/types'
-import {
-  getEndlessRecord,
-  hasAirDash,
-  recordLevelResult,
-  saveAirDashUnlocked,
-  setEndlessRecord,
-} from '../game/save'
+import { getEndlessRecord, getSelectedCharacterId, hasAirDash, recordLevelResult, saveAirDashUnlocked, setEndlessRecord } from '../game/save'
 import type { LevelResult, Rank } from '../game/save'
+import { testSettings } from '../game/testSettings'
 import type { Enemy } from '../objects/enemies/Enemy'
 import type { Core } from '../objects/collectibles/Core'
 import type { Orb } from '../objects/collectibles/Orb'
 import { SentryDrone } from '../objects/enemies/SentryDrone'
 import { Sweeper } from '../objects/enemies/Sweeper'
-import { Player } from '../objects/Player'
-import type { PlayerInput } from '../objects/Player'
+import { createEnemy } from '../objects/enemies/enemyFactory'
+import { Player } from '../objects/players/Player'
+import { AstronautPlayer } from '../objects/players/AstronautPlayer'
+import type { PlayerInput } from '../objects/players/Player'
 import { GROUND_Y, LevelBuilder } from '../systems/LevelBuilder'
 import type { BuiltLevel } from '../systems/LevelBuilder'
 import { LevelGenerator } from '../systems/LevelGenerator'
@@ -35,6 +32,7 @@ interface GameKeys {
   leftArrow: Phaser.Input.Keyboard.Key
   rightArrow: Phaser.Input.Keyboard.Key
   restart: Phaser.Input.Keyboard.Key
+  test: Phaser.Input.Keyboard.Key
   mute: Phaser.Input.Keyboard.Key
   pause: Phaser.Input.Keyboard.Key
   escape: Phaser.Input.Keyboard.Key
@@ -62,10 +60,12 @@ export interface HudData {
   hint: HintId | null
   hintX: number
   hintY: number
+  jetpackFuel: number | null
+  testMode: boolean
 }
 
 export interface GameSceneData {
-  mode?: 'campaign' | 'endless'
+  mode?: 'campaign' | 'endless' | 'test'
   levelId?: string
 }
 
@@ -74,7 +74,7 @@ export class GameScene extends Phaser.Scene {
   hud!: HudData
   levelData: GameSceneData = { mode: 'campaign' }
 
-  private mode: 'campaign' | 'endless' = 'campaign'
+  private mode: 'campaign' | 'endless' | 'test' = 'campaign'
   private definition: LevelDefinition | null = null
   private built: BuiltLevel | null = null
   private generator: LevelGenerator | null = null
@@ -87,6 +87,7 @@ export class GameScene extends Phaser.Scene {
   private background!: ParallaxBackground
   private dust!: Phaser.GameObjects.Particles.ParticleEmitter
   private burst!: Phaser.GameObjects.Particles.ParticleEmitter
+  private jet!: Phaser.GameObjects.Particles.ParticleEmitter
   private overlay!: Phaser.GameObjects.Container
   private overlayDistance!: Phaser.GameObjects.Text
   private overlayRecord!: Phaser.GameObjects.Text
@@ -99,6 +100,7 @@ export class GameScene extends Phaser.Scene {
   private maxX = START_X
   private dead = false
   private paused = false
+  private testMenuOpen = false
   private completed = false
   private respawning = false
   private canRestartAt = 0
@@ -117,12 +119,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data?: GameSceneData): void {
-    const mode = data?.mode === 'endless' ? 'endless' : 'campaign'
+    const mode =
+      data?.mode === 'endless' ? 'endless' : data?.mode === 'test' ? 'test' : 'campaign'
     this.mode = mode
     this.levelData =
-      mode === 'endless'
-        ? { mode: 'endless' }
-        : { mode: 'campaign', levelId: data?.levelId ?? getContinueLevelId() }
+      mode === 'campaign'
+        ? { mode: 'campaign', levelId: data?.levelId ?? getContinueLevelId() }
+        : { mode }
   }
 
   create(): void {
@@ -130,6 +133,7 @@ export class GameScene extends Phaser.Scene {
 
     this.dead = false
     this.paused = false
+    this.testMenuOpen = false
     this.completed = false
     this.respawning = false
     this.restartQueued = false
@@ -159,6 +163,8 @@ export class GameScene extends Phaser.Scene {
 
     if (this.mode === 'endless') {
       this.createEndless()
+    } else if (this.mode === 'test') {
+      this.createTest()
     } else {
       this.createCampaign()
     }
@@ -186,6 +192,18 @@ export class GameScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     this.updateBackground(delta)
 
+    if (
+      this.mode === 'test' &&
+      this.keys &&
+      (Phaser.Input.Keyboard.JustDown(this.keys.test) ||
+        (this.testMenuOpen && Phaser.Input.Keyboard.JustDown(this.keys.escape)))
+    ) {
+      this.toggleTestMenu()
+      return
+    }
+
+    if (this.testMenuOpen) return
+
     if (this.keys) {
       if (Phaser.Input.Keyboard.JustDown(this.keys.mute)) {
         this.toggleMute()
@@ -206,7 +224,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.paused) return
 
-    if (this.mode === 'endless') {
+    if (this.mode === 'endless' || this.mode === 'test') {
       this.updateEndless(time, delta)
     } else {
       this.updateCampaign(time, delta)
@@ -214,6 +232,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   // --- Modos ---------------------------------------------------------------
+
+  private createPlayer(x: number, y: number): Player {
+    const characterId =
+      this.mode === 'test' ? testSettings.characterId : getSelectedCharacterId()
+    const player =
+      characterId === 'astronaut' ? new AstronautPlayer(this, x, y) : new Player(this, x, y)
+    player.setAirDashUnlocked(hasAirDash())
+    return player
+  }
 
   private createCampaign(): void {
     const levelId = this.levelData.levelId ?? getContinueLevelId()
@@ -223,8 +250,7 @@ export class GameScene extends Phaser.Scene {
     this.built = built
     this.respawnPoint = { x: built.start.x, y: built.start.y }
 
-    this.player = new Player(this, built.start.x, built.start.y)
-    this.player.setAirDashUnlocked(hasAirDash())
+    this.player = this.createPlayer(built.start.x, built.start.y)
 
     this.hud = {
       mode: 'campaign',
@@ -247,6 +273,8 @@ export class GameScene extends Phaser.Scene {
       hint: null,
       hintX: 0,
       hintY: 0,
+      jetpackFuel: this.player.jetpackFuel,
+      testMode: false,
     }
 
     this.enemies = this.add.group()
@@ -261,12 +289,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createEndless(): void {
-    const generator = new LevelGenerator(this)
+    const generator = new LevelGenerator(this, {
+      collectibles: 'orbs',
+      enemies: 'none',
+    })
     generator.generateInitial(START_X)
     this.generator = generator
 
-    this.player = new Player(this, START_X, 176)
-    this.player.setAirDashUnlocked(hasAirDash())
+    this.player = this.createPlayer(START_X, 176)
 
     this.record = getEndlessRecord()
     this.hud = {
@@ -290,26 +320,67 @@ export class GameScene extends Phaser.Scene {
       hint: null,
       hintX: 0,
       hintY: 0,
+      jetpackFuel: this.player.jetpackFuel,
+      testMode: false,
     }
 
     this.physics.add.collider(this.player, generator.platforms)
     this.physics.add.overlap(this.player, generator.orbGroup, this.collectOrb, undefined, this)
   }
 
+  private createTest(): void {
+    const generator = new LevelGenerator(this, {
+      seed: testSettings.seed,
+      collectibles: testSettings.collectibles,
+      enemies: testSettings.enemies,
+      chunkTypes: [...testSettings.chunkTypes],
+    })
+    generator.generateInitial(START_X)
+    this.generator = generator
+    this.enemies = generator.enemyGroup
+
+    this.player = this.createPlayer(START_X, 176)
+
+    this.record = getEndlessRecord()
+    this.hud = {
+      mode: 'endless',
+      levelId: 'test',
+      levelName: 'LAB TEST',
+      districtName: 'Distrito Neón',
+      distance: 0,
+      orbs: 0,
+      orbTotal: 0,
+      cores: 0,
+      coreTotal: 0,
+      signals: 2,
+      maxSignals: 2,
+      chain: 1,
+      timeMs: 0,
+      state: 'playing',
+      muted: audio.isMuted,
+      paused: false,
+      record: this.record,
+      hint: null,
+      hintX: 0,
+      hintY: 0,
+      jetpackFuel: this.player.jetpackFuel,
+      testMode: true,
+    }
+
+    this.physics.add.collider(this.player, generator.platforms)
+    this.physics.add.overlap(this.player, generator.orbGroup, this.collectOrb, undefined, this)
+    this.physics.add.overlap(this.player, generator.coreGroup, this.collectCore, undefined, this)
+    this.physics.add.overlap(this.player, generator.enemyGroup, this.onEnemyContact, undefined, this)
+  }
+
   private spawnEnemies(built: BuiltLevel): void {
     if (!this.enemies) return
 
     for (const spawn of built.enemySpawns) {
-      let enemy: Enemy
-
+      const enemy = createEnemy(this, spawn)
       if (spawn.type === 'sweeper') {
-        const sweeper = new Sweeper(this, spawn.x, spawn.y)
-        this.physics.add.collider(sweeper, built.platforms)
-        enemy = sweeper
-      } else {
-        enemy = new SentryDrone(this, spawn.x, spawn.y, spawn.mode)
+        this.physics.add.collider(enemy, built.platforms)
       }
-
       this.enemies.add(enemy)
     }
 
@@ -339,10 +410,26 @@ export class GameScene extends Phaser.Scene {
 
     const input = this.buildInput()
     this.player.update(time, delta, input)
+    this.hud.jetpackFuel = this.player.jetpackFuel
+
+    if (
+      this.mode === 'test' &&
+      (this.player.body.blocked.down || this.player.body.touching.down)
+    ) {
+      this.respawnPoint = { x: this.player.x, y: this.player.y }
+    }
 
     if (!this.generator) return
     this.generator.ensureAhead(this.player.x)
     this.generator.cleanup(this.cameras.main.scrollX)
+
+    if (this.enemies) {
+      for (const child of this.enemies.getChildren()) {
+        const enemy = child as Enemy
+        if (enemy.active) enemy.updateEnemy(time, delta, this.player)
+      }
+      this.checkLaserHits(time)
+    }
 
     this.maxX = Math.max(this.maxX, this.player.x)
     this.hud.distance = Math.max(0, Math.floor((this.maxX - START_X) / 16))
@@ -365,6 +452,7 @@ export class GameScene extends Phaser.Scene {
 
     const input = this.buildInput()
     this.player.update(time, delta, input)
+    this.hud.jetpackFuel = this.player.jetpackFuel
     this.updateHint()
 
     if (this.enemies) {
@@ -482,7 +570,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   togglePause(): void {
-    if (this.dead || this.completed || this.respawning) return
+    if (this.testMenuOpen || this.dead || this.completed || this.respawning) return
 
     this.paused = !this.paused
     this.hud.paused = this.paused
@@ -498,7 +586,42 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  toggleTestMenu(): void {
+    if (this.mode !== 'test' || this.completed) return
+
+    if (this.testMenuOpen) {
+      this.scene.stop('TestMenuScene')
+      this.testMenuOpen = false
+      this.physics.resume()
+      if (!this.scene.isActive('UIScene')) {
+        this.scene.launch('UIScene')
+      }
+      audio.resume()
+      return
+    }
+
+    this.testMenuOpen = true
+    this.physics.pause()
+    this.scene.stop('UIScene')
+    if (!this.scene.isActive('TestMenuScene')) {
+      this.scene.launch('TestMenuScene')
+    }
+    audio.resume()
+    audio.select()
+  }
+
+  applyTestSettings(): void {
+    if (this.mode !== 'test') return
+    this.scene.stop('TestMenuScene')
+    this.testMenuOpen = false
+    this.scene.restart(this.levelData)
+  }
+
   restartLevel(): void {
+    if (this.testMenuOpen) {
+      this.scene.stop('TestMenuScene')
+      this.testMenuOpen = false
+    }
     if (this.paused) {
       this.paused = false
       this.hud.paused = false
@@ -509,6 +632,7 @@ export class GameScene extends Phaser.Scene {
 
   exitToMenu(): void {
     audio.stopMusic()
+    this.scene.stop('TestMenuScene')
     this.scene.stop('UIScene')
     this.scene.start('MenuScene')
   }
@@ -768,7 +892,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(180, 0.008)
     this.cameras.main.flash(120, 255, 70, 70)
 
-    if (this.hud.distance > this.record) {
+    if (this.mode === 'endless' && this.hud.distance > this.record) {
       this.record = this.hud.distance
       setEndlessRecord(this.record)
     }
@@ -778,7 +902,9 @@ export class GameScene extends Phaser.Scene {
 
     this.time.delayedCall(380, () => {
       this.overlayDistance.setText(`DISTANCIA  ${this.hud.distance} m`)
-      this.overlayRecord.setText(`RÉCORD  ${this.record} m`)
+      this.overlayRecord.setText(
+        this.mode === 'test' ? 'LABORATORIO TEST' : `RÉCORD  ${this.record} m`,
+      )
       this.overlay.setVisible(true)
     })
   }
@@ -786,9 +912,11 @@ export class GameScene extends Phaser.Scene {
   // --- Escenario y FX ------------------------------------------------------
 
   private createBackground(): void {
-    const definition = getBackgroundDefinition(
-      this.definition?.backgroundId ?? DEFAULT_BACKGROUND_ID,
-    )
+    const backgroundId =
+      this.mode === 'test'
+        ? testSettings.backgroundId
+        : (this.definition?.backgroundId ?? DEFAULT_BACKGROUND_ID)
+    const definition = getBackgroundDefinition(backgroundId)
     this.background = new ParallaxBackground(this, definition, { nearAlpha: 0.82 })
   }
 
@@ -822,6 +950,19 @@ export class GameScene extends Phaser.Scene {
         emitting: false,
       })
       .setDepth(21)
+
+    this.jet = this.add
+      .particles(0, 0, 'dust', {
+        lifespan: { min: 160, max: 320 },
+        speed: { min: 55, max: 115 },
+        angle: { min: 70, max: 110 },
+        gravityY: 80,
+        scale: { start: 1.2, end: 0 },
+        alpha: { start: 0.95, end: 0 },
+        tint: 0xffb257,
+        emitting: false,
+      })
+      .setDepth(21)
   }
 
   private registerFx(): void {
@@ -830,12 +971,16 @@ export class GameScene extends Phaser.Scene {
     this.events.off('fx-doublejump', this.onDoubleJumpFx)
     this.events.off('fx-walljump', this.onWallJumpFx)
     this.events.off('fx-dash', this.onDashFx)
+    this.events.off('fx-jetpack', this.onJetpackFx)
+    this.events.off('fx-jetpack-start', this.onJetpackStartFx)
 
     this.events.on('fx-land', this.onLandFx)
     this.events.on('fx-jump', this.onJumpFx)
     this.events.on('fx-doublejump', this.onDoubleJumpFx)
     this.events.on('fx-walljump', this.onWallJumpFx)
     this.events.on('fx-dash', this.onDashFx)
+    this.events.on('fx-jetpack', this.onJetpackFx)
+    this.events.on('fx-jetpack-start', this.onJetpackStartFx)
   }
 
   private onLandFx = (x: number, y: number): void => {
@@ -865,6 +1010,15 @@ export class GameScene extends Phaser.Scene {
     this.burst.explode(10, x, y)
     audio.doubleJump()
     this.bumpChain()
+  }
+
+  private onJetpackFx = (x: number, y: number): void => {
+    this.jet.explode(3, x, y)
+  }
+
+  private onJetpackStartFx = (x: number, y: number): void => {
+    this.jet.explode(6, x, y)
+    audio.doubleJump()
   }
 
   // --- Interfaz ------------------------------------------------------------
@@ -929,6 +1083,7 @@ export class GameScene extends Phaser.Scene {
         leftArrow: Phaser.Input.Keyboard.KeyCodes.LEFT,
         rightArrow: Phaser.Input.Keyboard.KeyCodes.RIGHT,
         restart: Phaser.Input.Keyboard.KeyCodes.R,
+        test: Phaser.Input.Keyboard.KeyCodes.T,
         mute: Phaser.Input.Keyboard.KeyCodes.M,
         pause: Phaser.Input.Keyboard.KeyCodes.P,
         escape: Phaser.Input.Keyboard.KeyCodes.ESC,
@@ -941,6 +1096,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handlePointerDown = (pointer: Phaser.Input.Pointer): void => {
+    if (this.testMenuOpen) return
     audio.resume()
 
     // La franja superior es el HUD: ahí viven pausa y sonido.

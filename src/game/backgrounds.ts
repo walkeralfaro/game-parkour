@@ -17,9 +17,7 @@ export interface ParallaxBackgroundDefinition {
   layers: readonly ParallaxLayerDefinition[]
 }
 
-export const DEFAULT_BACKGROUND_ID = 'district1-night'
-
-export const BACKGROUND_DEFINITIONS: Record<string, ParallaxBackgroundDefinition> = {
+export const BACKGROUND_DEFINITIONS = {
   'district1-night': {
     id: 'district1-night',
     layers: [
@@ -103,8 +101,12 @@ export const BACKGROUND_DEFINITIONS: Record<string, ParallaxBackgroundDefinition
       },
     ],
   },
-}
+} satisfies Record<string, ParallaxBackgroundDefinition>
 
-export function getBackgroundDefinition(id: string): ParallaxBackgroundDefinition {
-  return BACKGROUND_DEFINITIONS[id] ?? BACKGROUND_DEFINITIONS[DEFAULT_BACKGROUND_ID]
+export type BackgroundId = keyof typeof BACKGROUND_DEFINITIONS
+
+export const DEFAULT_BACKGROUND_ID: BackgroundId = 'district1-night'
+
+export function getBackgroundDefinition(id: BackgroundId): ParallaxBackgroundDefinition {
+  return BACKGROUND_DEFINITIONS[id]
 }
