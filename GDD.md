@@ -148,7 +148,9 @@ nivel en `localStorage`.
   para ser completables sin él.
 
 ### 5.7 Personajes jugables
-- **Runner** (por defecto): doble salto al volver a pulsar salto en el aire.
+- **Runner** (por defecto): exo-bot corredor — cúpula con visor, núcleo en el pecho,
+  estabilizadores con pinza y piernas con cuchillas de velocidad, no una figura
+  humana. Doble salto al volver a pulsar salto en el aire.
 - **Astronauta:** sin doble salto. Si mantiene el salto en el aire unos 140 ms, se
   enciende el jetpack: empuje hacia arriba, chorro de partículas y animación propia.
   Consume combustible (barra en el HUD) y se recarga al tocar suelo o pared.
@@ -161,10 +163,13 @@ nivel en `localStorage`.
 - Nivel infinito y procedural con semilla, solo para probar sistemas en desarrollo;
   no forma parte de la campaña ni guarda récords.
 - Se entra desde `LAB TEST` en el menú principal. Con `T` o el botón `LAB` del HUD
-  se abre su menú, que permite elegir personaje, fondo, coleccionables (orbes y/o
-  núcleos), enemigos (barredor/vigía) y tipos de chunk, además de la semilla.
-  Valores por defecto: runner, fondo del Distrito 1, todo activado, semilla
-  `test-lab`. Aplicar reinicia el laboratorio con los ajustes.
+  se abre su menú, que permite elegir personaje, fondo, resolución de pantalla
+  (AUTO/FIT o zoom 2x/3x/4x sobre la lógica 480×270), gravedad (slider 600–1800),
+  coleccionables (orbes y/o núcleos), enemigos (barredor/vigía) y tipos de chunk,
+  además de la semilla. Resolución y gravedad se previsualizan al momento; cerrar
+  sin aplicar los restaura. Valores por defecto: runner, fondo del Distrito 1,
+  resolución AUTO, gravedad 1150, todo activado, semilla `test-lab`. Aplicar
+  reinicia el laboratorio con los ajustes.
 - La generación usa un `RandomDataGenerator` sembrado: misma semilla, mismo curso.
 
 ---
@@ -245,6 +250,7 @@ Todos los enemigos se resuelven con movimiento; no hay botón de ataque.
 ### 8.1 Métricas del motor
 - Tile: 16 px.
 - Suelo base: y = 232.
+- Gravedad: 1150 px/s² (el Lab puede variarla entre 600 y 1800 solo en pruebas).
 - Salto simple: ≈47 px de alto (~3 tiles) y ≈60 px de alcance (~4 tiles).
 - Doble salto: huecos de 5–6 tiles.
 - Pared estándar: 48 px de alto.
@@ -284,7 +290,8 @@ Todos los enemigos se resuelven con movimiento; no hay botón de ataque.
 | HUD secundario | `#5c7ba8` |
 
 - Todo el pixel art se genera por código.
-- Jugador naranja para máxima legibilidad.
+- Jugador naranja para máxima legibilidad. El runner es un exo-bot corredor
+  (cúpula-visera, núcleo cian, cuchillas en las piernas), no una figura humana.
 - Enemigos en magenta/rojo; colectibles en ámbar/cian.
 - Idle del jugador con respiración sutil: la bufanda acompaña con retraso y parpadea
   de vez en cuando; no flota ni despega del suelo.

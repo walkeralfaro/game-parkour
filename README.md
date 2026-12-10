@@ -160,7 +160,9 @@ Vertical slice del Distrito 1 completo:
 - Laboratorio de pruebas (`LAB TEST` en el menú, tecla `T` dentro): nivel infinito
   procedural con semilla para probar personajes, fondos, coleccionables, enemigos
   y plataformas; sus ajustes se aplican reiniciando el laboratorio y no guarda
-  récords.
+  récords. Incluye menú de resolución (AUTO/2x/3x/4x) y slider de gravedad.
+- Personajes: el runner es ahora un exo-bot corredor con cuchillas; la gravedad
+  por defecto bajó a 1150 manteniendo las alturas de salto.
 
 Pendiente para siguientes iteraciones: Distritos 2–5, jefe EL VIGÍA, Impulso
 aéreo jugable, torretas, minas y peligros avanzados.

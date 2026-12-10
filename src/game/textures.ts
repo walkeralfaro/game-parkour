@@ -25,6 +25,8 @@ const COLORS = {
   playerLight: '#ffd479',
   playerDark: '#b8641a',
   playerShoe: '#5c2f0c',
+  exoGraphite: '#2b3245',
+  exoCore: '#7df9ff',
   astroSuit: '#dfe9f7',
   astroShade: '#9fb4d8',
   astroDark: '#33415e',
@@ -103,76 +105,113 @@ function drawRunner(ctx: CanvasRenderingContext2D, pose: RunnerPose): void {
   const P = COLORS.player
   const L = COLORS.playerLight
   const D = COLORS.playerDark
-  const SH = COLORS.playerShoe
+  const G = COLORS.exoGraphite
+  const CORE = COLORS.exoCore
   const SC = COLORS.scarf
-  const SCL = COLORS.scarfLight
 
-  // Bufanda
-  rect(ctx, 1, 7, 2, 2, SC)
-  rect(ctx, 0, 9, 2, 1, SC)
+  // Antena, alerón trasero y cinta de energía
+  rect(ctx, 2, 0, 1, 2, G)
+  rect(ctx, 2, 0, 1, 1, CORE)
+  rect(ctx, 0, 5, 2, 3, G)
   if (pose === 'run0' || pose === 'jump' || pose === 'blink') {
-    rect(ctx, 0, 6, 2, 1, SCL)
+    rect(ctx, 0, 6, 2, 1, CORE)
+    rect(ctx, 0, 7, 1, 1, SC)
   }
   if (pose === 'run1' || pose === 'breathe') {
-    rect(ctx, 0, 10, 2, 1, SCL)
+    rect(ctx, 0, 10, 2, 1, CORE)
+    rect(ctx, 0, 11, 1, 1, SC)
   }
 
   const lift = pose === 'breathe' ? 1 : 0
 
-  // Cabeza
+  // Cúpula-casco con visor único
   rect(ctx, 3, 1 - lift, 7, 6, P)
-  rect(ctx, 3, 1 - lift, 7, 2, L)
-  rect(ctx, 4, 3 - lift, 5, 2, COLORS.visor)
+  rect(ctx, 3, 1 - lift, 7, 1, L)
+  rect(ctx, 3, 3 - lift, 1, 3, G)
+  rect(ctx, 5, 3 - lift, 4, 2, COLORS.visor)
   if (pose !== 'blink') {
-    rect(ctx, 5, 3 - lift, 3, 1, COLORS.eye)
+    rect(ctx, 7, 4 - lift, 2, 1, CORE)
   }
 
-  // Torso
-  rect(ctx, 3, 7 - lift, 7, 7 + lift, P)
-  rect(ctx, 3, 7 - lift, 2, 7 + lift, L)
-  rect(ctx, 8, 7 - lift, 2, 7 + lift, D)
+  // Torso con núcleo en el pecho
+  const torsoHeight = lift === 1 ? 7 : 6
+  rect(ctx, 3, 7 - lift, 7, torsoHeight, P)
+  rect(ctx, 3, 7 - lift, 2, torsoHeight, L)
+  rect(ctx, 4, 12, 5, 2, D)
+  rect(ctx, 6, 9 - lift, 1, 2, CORE)
+  rect(ctx, 5, 10 - lift, 3, 1, CORE)
 
-  // Brazos
+  // Estabilizadores segmentados con pinza
   if (pose === 'idle' || pose === 'breathe' || pose === 'blink') {
-    rect(ctx, 2, 8 - lift, 1, 5 + lift, D)
-    rect(ctx, 10, 8 - lift, 1, 5 + lift, D)
+    rect(ctx, 2, 8 - lift, 1, 4, G)
+    rect(ctx, 2, 12 - lift, 1, 1, D)
+    rect(ctx, 10, 8 - lift, 1, 4, G)
+    rect(ctx, 10, 12 - lift, 1, 1, D)
   } else if (pose === 'run0') {
-    rect(ctx, 1, 9, 2, 3, D)
-    rect(ctx, 10, 8, 1, 4, D)
+    rect(ctx, 1, 9, 2, 3, G)
+    rect(ctx, 0, 12, 1, 1, D)
+    rect(ctx, 10, 8, 1, 4, G)
+    rect(ctx, 11, 11, 1, 1, D)
   } else if (pose === 'run1') {
-    rect(ctx, 2, 8, 1, 4, D)
-    rect(ctx, 9, 9, 2, 3, D)
+    rect(ctx, 2, 8, 1, 4, G)
+    rect(ctx, 2, 11, 1, 1, D)
+    rect(ctx, 9, 9, 2, 3, G)
+    rect(ctx, 11, 12, 1, 1, D)
+  } else if (pose === 'wall') {
+    rect(ctx, 2, 9, 1, 3, G)
+    rect(ctx, 10, 7, 1, 4, G)
+    rect(ctx, 11, 10, 1, 2, D)
   } else {
-    rect(ctx, 1, 6, 2, 4, D)
-    rect(ctx, 10, 6, 1, 4, D)
+    rect(ctx, 1, 6, 2, 1, G)
+    rect(ctx, 1, 7, 1, 2, G)
+    rect(ctx, 10, 6, 1, 3, G)
   }
 
-  // Piernas
+  // Piernas digitígradas con cuchillas de velocidad
   if (pose === 'run0') {
-    rect(ctx, 3, 14, 3, 3, D)
-    rect(ctx, 7, 14, 3, 5, D)
-    rect(ctx, 2, 17, 3, 2, SH)
-    rect(ctx, 7, 18, 4, 2, SH)
+    rect(ctx, 7, 13, 3, 2, P)
+    rect(ctx, 9, 15, 2, 2, G)
+    rect(ctx, 8, 17, 4, 1, P)
+    rect(ctx, 11, 18, 1, 1, L)
+    rect(ctx, 3, 13, 2, 3, P)
+    rect(ctx, 2, 16, 1, 2, G)
+    rect(ctx, 0, 18, 3, 1, P)
+    rect(ctx, 0, 19, 1, 1, L)
   } else if (pose === 'run1') {
-    rect(ctx, 3, 14, 3, 5, D)
-    rect(ctx, 7, 14, 3, 3, D)
-    rect(ctx, 3, 18, 4, 2, SH)
-    rect(ctx, 8, 17, 3, 2, SH)
+    rect(ctx, 3, 13, 3, 2, P)
+    rect(ctx, 2, 15, 2, 2, G)
+    rect(ctx, 0, 17, 4, 1, P)
+    rect(ctx, 0, 18, 1, 1, L)
+    rect(ctx, 7, 13, 2, 3, P)
+    rect(ctx, 9, 16, 1, 2, G)
+    rect(ctx, 8, 18, 3, 1, P)
+    rect(ctx, 10, 19, 1, 1, L)
   } else if (pose === 'jump') {
-    rect(ctx, 3, 14, 3, 3, D)
-    rect(ctx, 7, 14, 4, 2, D)
-    rect(ctx, 2, 16, 3, 2, SH)
-    rect(ctx, 8, 16, 3, 2, SH)
+    rect(ctx, 3, 13, 3, 2, P)
+    rect(ctx, 7, 13, 3, 2, P)
+    rect(ctx, 2, 15, 1, 2, G)
+    rect(ctx, 9, 15, 1, 2, G)
+    rect(ctx, 0, 17, 3, 1, P)
+    rect(ctx, 8, 17, 3, 1, P)
+    rect(ctx, 2, 18, 1, 1, L)
+    rect(ctx, 10, 18, 1, 1, L)
   } else if (pose === 'wall') {
-    rect(ctx, 3, 14, 3, 3, D)
-    rect(ctx, 7, 14, 3, 4, D)
-    rect(ctx, 2, 17, 3, 2, SH)
-    rect(ctx, 7, 17, 4, 2, SH)
+    rect(ctx, 7, 13, 3, 2, P)
+    rect(ctx, 9, 15, 2, 2, G)
+    rect(ctx, 10, 17, 2, 1, P)
+    rect(ctx, 3, 13, 2, 4, P)
+    rect(ctx, 3, 17, 1, 2, G)
+    rect(ctx, 2, 18, 3, 1, P)
+    rect(ctx, 4, 19, 1, 1, L)
   } else {
-    rect(ctx, 3, 14, 3, 4, D)
-    rect(ctx, 7, 14, 3, 4, D)
-    rect(ctx, 3, 18, 3, 2, SH)
-    rect(ctx, 7, 18, 3, 2, SH)
+    rect(ctx, 3, 14, 2, 3, G)
+    rect(ctx, 3, 17, 1, 2, G)
+    rect(ctx, 2, 18, 4, 1, P)
+    rect(ctx, 5, 19, 2, 1, L)
+    rect(ctx, 7, 14, 2, 3, G)
+    rect(ctx, 8, 17, 1, 2, G)
+    rect(ctx, 6, 18, 4, 1, P)
+    rect(ctx, 9, 19, 2, 1, L)
   }
 }
 

@@ -45,8 +45,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private readonly airAccel = 850
   private readonly groundFriction = 1500
   private readonly airFriction = 500
-  private readonly jumpSpeed = 378
-  private readonly doubleJumpSpeed = 324
+  private readonly jumpSpeed = 330
+  private readonly doubleJumpSpeed = 283
   private readonly coyoteMs = 100
   private readonly bufferMs = 120
 

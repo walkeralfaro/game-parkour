@@ -6,7 +6,9 @@ import { getContinueLevelId, getLevel, getNextLevelId } from '../game/levels'
 import type { HintId, HintTrigger, LevelDefinition } from '../game/levels/types'
 import { getEndlessRecord, getSelectedCharacterId, hasAirDash, recordLevelResult, saveAirDashUnlocked, setEndlessRecord } from '../game/save'
 import type { LevelResult, Rank } from '../game/save'
+import { DEFAULT_GRAVITY_Y, MAX_GRAVITY_Y, MIN_GRAVITY_Y } from '../game/gravity'
 import { testSettings } from '../game/testSettings'
+import type { DisplayZoom } from '../game/testSettings'
 import type { Enemy } from '../objects/enemies/Enemy'
 import type { Core } from '../objects/collectibles/Core'
 import type { Orb } from '../objects/collectibles/Orb'
@@ -101,6 +103,7 @@ export class GameScene extends Phaser.Scene {
   private dead = false
   private paused = false
   private testMenuOpen = false
+  private testSnapshot: { gravityY: number; displayZoom: DisplayZoom } | null = null
   private completed = false
   private respawning = false
   private canRestartAt = 0
@@ -155,6 +158,9 @@ export class GameScene extends Phaser.Scene {
     this.generator = null
     this.enemies = null
     this.activatedCheckpoints.clear()
+
+    this.physics.world.gravity.y =
+      this.mode === 'test' ? testSettings.gravityY : DEFAULT_GRAVITY_Y
 
     this.createParticles()
     this.createInput()
@@ -592,6 +598,13 @@ export class GameScene extends Phaser.Scene {
     if (this.testMenuOpen) {
       this.scene.stop('TestMenuScene')
       this.testMenuOpen = false
+      if (this.testSnapshot) {
+        testSettings.gravityY = this.testSnapshot.gravityY
+        this.physics.world.gravity.y = this.testSnapshot.gravityY
+        testSettings.displayZoom = this.testSnapshot.displayZoom
+        this.applyDisplayZoom(this.testSnapshot.displayZoom)
+        this.testSnapshot = null
+      }
       this.physics.resume()
       if (!this.scene.isActive('UIScene')) {
         this.scene.launch('UIScene')
@@ -600,6 +613,10 @@ export class GameScene extends Phaser.Scene {
       return
     }
 
+    this.testSnapshot = {
+      gravityY: testSettings.gravityY,
+      displayZoom: testSettings.displayZoom,
+    }
     this.testMenuOpen = true
     this.physics.pause()
     this.scene.stop('UIScene')
@@ -610,8 +627,27 @@ export class GameScene extends Phaser.Scene {
     audio.select()
   }
 
+  applyDisplayZoom(zoom: DisplayZoom): void {
+    if (zoom === 'auto') {
+      this.scale.scaleMode = Phaser.Scale.FIT
+      this.scale.setZoom(1)
+    } else {
+      this.scale.scaleMode = Phaser.Scale.NONE
+      const maxZoom = Math.max(1, this.scale.getMaxZoom())
+      this.scale.setZoom(Math.min(zoom, maxZoom))
+    }
+    this.scale.refresh()
+  }
+
+  setTestGravity(value: number): void {
+    const clamped = Phaser.Math.Clamp(value, MIN_GRAVITY_Y, MAX_GRAVITY_Y)
+    testSettings.gravityY = clamped
+    this.physics.world.gravity.y = clamped
+  }
+
   applyTestSettings(): void {
     if (this.mode !== 'test') return
+    this.testSnapshot = null
     this.scene.stop('TestMenuScene')
     this.testMenuOpen = false
     this.scene.restart(this.levelData)

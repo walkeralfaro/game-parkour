@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { DEFAULT_GRAVITY_Y } from './gravity'
 import { BootScene } from '../scenes/BootScene'
 import { MenuScene } from '../scenes/MenuScene'
 import { GameScene } from '../scenes/GameScene'
@@ -27,7 +28,7 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   physics: {
     default: 'arcade',
     arcade: {
-      gravity: { x: 0, y: 1500 },
+      gravity: { x: 0, y: DEFAULT_GRAVITY_Y },
       debug: false,
     },
   },
