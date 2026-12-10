@@ -372,4 +372,95 @@ export function createTextures(scene: Phaser.Scene): void {
     rect(ctx, 23, 29, 1, 9, COLORS.orbLight)
     rect(ctx, 20, 37, 8, 1, COLORS.orbLight)
   })
+
+  makeTexture(scene, 'hint-left', 18, 18, (ctx) => {
+    drawArrow(ctx, 9, 9, 1, COLORS.windowCyan)
+  })
+
+  makeTexture(scene, 'hint-right', 18, 18, (ctx) => {
+    drawArrow(ctx, 9, 9, -1, COLORS.windowCyan)
+  })
+
+  makeTexture(scene, 'hint-jump', 18, 18, (ctx) => {
+    for (let i = 0; i < 8; i += 1) {
+      const half = Math.floor(i / 2) + 1
+      rect(ctx, 9 - half, 2 + i, half * 2, 1, COLORS.windowCyan)
+    }
+    rect(ctx, 7, 10, 4, 5, COLORS.windowCyan)
+    rect(ctx, 5, 15, 8, 1, COLORS.orbLight)
+  })
+
+  makeTexture(scene, 'checkpoint', 16, 32, (ctx) => {
+    rect(ctx, 2, 28, 12, 4, COLORS.city)
+    rect(ctx, 2, 28, 12, 1, COLORS.platTopMid)
+    rect(ctx, 7, 6, 2, 24, COLORS.starDim)
+    rect(ctx, 8, 6, 1, 24, COLORS.star)
+    rect(ctx, 9, 6, 5, 7, COLORS.platTopMid)
+    rect(ctx, 9, 6, 5, 1, COLORS.orbLight)
+    rect(ctx, 9, 6, 1, 7, COLORS.orbLight)
+    rect(ctx, 6, 4, 4, 2, COLORS.orbLight)
+  })
+
+  makeTexture(scene, 'checkpoint-on', 16, 32, (ctx) => {
+    rect(ctx, 2, 28, 12, 4, COLORS.city)
+    rect(ctx, 2, 28, 12, 1, COLORS.orb)
+    rect(ctx, 7, 6, 2, 24, COLORS.orbDark)
+    rect(ctx, 8, 6, 1, 24, COLORS.orbLight)
+    rect(ctx, 9, 6, 5, 7, COLORS.orb)
+    rect(ctx, 9, 6, 5, 1, COLORS.orbLight)
+    rect(ctx, 9, 6, 1, 7, COLORS.orbLight)
+    rect(ctx, 6, 4, 4, 2, COLORS.orbLight)
+    rect(ctx, 5, 2, 6, 1, 'rgba(125, 249, 255, 0.45)')
+  })
+
+  makeTexture(scene, 'beacon', 20, 48, (ctx) => {
+    pixelCircle(ctx, 10, 10, 9, 'rgba(125, 249, 255, 0.2)')
+    rect(ctx, 3, 44, 14, 4, COLORS.city)
+    rect(ctx, 3, 44, 14, 1, COLORS.platTop)
+    rect(ctx, 9, 16, 2, 28, COLORS.starDim)
+    rect(ctx, 10, 16, 1, 28, COLORS.star)
+    for (let y = -8; y <= 8; y += 1) {
+      const half = 8 - Math.abs(y)
+      rect(ctx, 10 - half, 10 + y, half * 2 + 1, 1, COLORS.orb)
+    }
+    rect(ctx, 8, 8, 4, 4, COLORS.windowWarm)
+    rect(ctx, 9, 7, 2, 2, COLORS.orbLight)
+    rect(ctx, 3, 30, 1, 6, COLORS.orbDark)
+    rect(ctx, 16, 30, 1, 6, COLORS.orbDark)
+  })
+
+  makeTexture(scene, 'core', 14, 16, (ctx) => {
+    for (let y = -7; y <= 7; y += 1) {
+      const half = 7 - Math.abs(y)
+      rect(ctx, 7 - half, 8 + y, half * 2 + 1, 1, COLORS.scarf)
+    }
+    rect(ctx, 5, 6, 4, 4, COLORS.windowWarm)
+    rect(ctx, 6, 5, 2, 2, COLORS.orbLight)
+    rect(ctx, 4, 10, 1, 2, COLORS.scarfLight)
+    rect(ctx, 9, 4, 1, 2, COLORS.scarfLight)
+  })
+
+  makeTexture(scene, 'sweeper', 16, 12, (ctx) => {
+    rect(ctx, 1, 2, 14, 7, '#3a1f2e')
+    rect(ctx, 1, 2, 14, 1, '#ff6b6b')
+    rect(ctx, 2, 3, 12, 5, '#6b2233')
+    rect(ctx, 5, 4, 6, 2, COLORS.visor)
+    rect(ctx, 6, 4, 2, 2, '#ff6b6b')
+    rect(ctx, 1, 9, 5, 3, COLORS.city)
+    rect(ctx, 10, 9, 5, 3, COLORS.city)
+    rect(ctx, 1, 9, 5, 1, COLORS.starDim)
+    rect(ctx, 10, 9, 5, 1, COLORS.starDim)
+  })
+
+  makeTexture(scene, 'sentry', 18, 14, (ctx) => {
+    rect(ctx, 3, 1, 12, 2, COLORS.starDim)
+    rect(ctx, 0, 10, 5, 2, COLORS.starDim)
+    rect(ctx, 13, 10, 5, 2, COLORS.starDim)
+    rect(ctx, 1, 4, 16, 6, '#3a1f2e')
+    rect(ctx, 1, 4, 16, 1, '#ff6b6b')
+    rect(ctx, 3, 5, 12, 4, '#6b2233')
+    rect(ctx, 6, 5, 6, 2, COLORS.visor)
+    rect(ctx, 7, 5, 3, 2, '#ff6b6b')
+    rect(ctx, 8, 0, 2, 2, COLORS.orb)
+  })
 }

@@ -1,6 +1,10 @@
-# Neon Parkour
+# Neon Parkour — Signal Run
 
-Prototipo jugable de parkour 2D con Phaser 4, Vite y TypeScript. Todos los gráficos y sonidos se generan por código (no requiere assets externos).
+Plataformas de parkour 2D con estética pixel art neón, música y efectos generados
+por código. Corre, salta, encadena paredes y esquiva la seguridad de la ciudad
+para entregar el Núcleo de Señal.
+
+**Documento de diseño:** [GDD.md](./GDD.md)
 
 ## Ejecutar
 
@@ -9,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Abre la URL que muestre Vite. Para compilar:
+Abre la URL que muestre Vite. Para compilar y previsualizar:
 
 ```bash
 npm run build
@@ -18,47 +22,126 @@ npm run preview
 
 ## Controles
 
-| Acción | Teclado | Táctil |
+| Acción | Teclado | Táctil | Gamepad |
+| --- | --- | --- | --- |
+| Moverse | `A` / `D` o flechas | Botones `←` `→` | D-pad o stick izquierdo |
+| Saltar | `Espacio`, `W` o `↑` | Botón de salto | `A` |
+| Doble salto | Saltar otra vez en el aire | Igual | `A` otra vez |
+| Salto en pared | Salta pegado a una pared | Igual | Igual |
+| Impulso aéreo | `Shift` (desbloqueable) | Botón de impulso | `X` (desbloqueable) |
+| Pausa | `P` o `Esc` | Botón `II` del HUD | `Start` |
+| Silenciar | `M` | `SONIDO ON/OFF` del HUD | — |
+| Reiniciar | `R` en pausa/resultados | Botón de resultados | — |
+
+En escritorio puedes forzar los controles táctiles con `?touch=1`.
+
+## Objetivo
+
+- **Campaña:** completa los 4 niveles del Distrito 1 y llega a la baliza.
+- **Fragmentos:** recoge orbes para subir el porcentaje y el rango.
+- **Núcleos:** 3 por nivel, escondidos en rutas de riesgo.
+- **Cadena:** encadena saltos, paredes, pisotones y orbes para subir el
+  multiplicador x1–x8.
+- **Rangos:** S, A, B y C según núcleos, fragmentos, tiempo y muertes.
+- **Carrera libre:** el modo infinito original, con récord de distancia.
+
+### Señales
+
+Tienes 2 señales. Un golpe de enemigo resta una; al llegar a 0 reapareces en el
+último checkpoint. Las caídas siempre te devuelven al checkpoint. Los checkpoints
+recargan las señales.
+
+## Distrito 1
+
+| Nivel | Nombre | Foco |
 | --- | --- | --- |
-| Moverse | `A` / `D` o flechas | Botones `←` `→` abajo a la izquierda |
-| Saltar | `Espacio`, `W` o `↑` | Botón de flecha arriba a la derecha |
-| Doble salto | Pulsa saltar otra vez en el aire | Toca saltar otra vez |
-| Salto en pared | Salta pegado a una pared | Salta pegado a una pared |
-| Silenciar | `M` | Toca `SONIDO ON/OFF` en el HUD |
-| Reiniciar | `R` o toca tras morir | Toca tras morir |
+| 1-1 | Primer Salto | Tutorial fijo: movimiento, salto, doble salto, salto de pared y baliza |
+| 1-2 | Entre Tejados | Pilares, puentes y primer pisotón |
+| 1-3 | La Grieta | Pozo de wall-jump y drones vigía |
+| 1-4 | Huida | Persecución sin checkpoints |
 
-En escritorio puedes forzar los controles táctiles añadiendo `?touch=1` a la URL.
+1-1 es un tutorial fijo y dibujado a mano: al acercarte a cada obstáculo aparece
+una leyenda flotante sobre el propio objeto, sin caja, con el icono del control
+activo (teclado, táctil o gamepad) separado del título y de la descripción. Sus
+tramos enseñan a moverse, recoger fragmentos y núcleos, saltar, usar checkpoints,
+hacer doble salto y encadenar un salto de pared en una ruta opcional. Fragmentos,
+núcleos y plataformas guardan distancias mínimas (48, 72 y 160 px centro a centro;
+32 px de borde a borde) para que el trazado respire. El resto de niveles combina
+tramos diseñados con relleno procedural de semilla fija.
 
-## Mecánicas
+## Enemigos
 
-- Salto de altura variable, coyote time y buffer de salto.
-- Doble salto y deslizamiento/salto en pared.
-- Nivel infinito generado por chunks: rectos, huecos, escaleras, pilares, muros y puentes.
-- Plataformas one-way (se atraviesan desde abajo).
-- Orbes coleccionables, partículas, parallax y récord guardado en `localStorage`.
-- Audio procedural con Web Audio: saltos, pared, aterrizaje, orbes, muerte y música chiptune en bucle. El ajuste de silencio se guarda en `localStorage`.
+- **Barredor:** patrulla el suelo. Píísalo desde arriba para destruirlo y
+  rebotar.
+- **Dron Vigía:** se queda flotando, carga un láser y dispara. Salta o usa la
+  pared para esquivarlo.
+- **Vigía perseguidor:** avanza sin parar en el nivel de huida. No te detengas.
 
-## Estructura
+## Progreso
+
+El progreso se guarda en `localStorage` (`neon-parkour-save`): niveles
+desbloqueados, mejores rangos/tiempos, fragmentos, núcleos y récord de Carrera
+libre. El récord antiguo (`neon-parkour-record`) se migra automáticamente.
+
+## Estructura del proyecto
 
 ```
 src/
   main.ts                     Arranque de Phaser
-  game/config.ts              Configuración del juego (escala, física, pixel art)
-  game/textures.ts            Generador de texturas pixel art
-  game/audio.ts               Efectos y música sintetizados con Web Audio
-  scenes/BootScene.ts         Genera texturas y arranca el menú
-  scenes/MenuScene.ts         Menú principal
-  scenes/GameScene.ts         Lógica de partida, cámara y game over
-  scenes/UIScene.ts           HUD y controles táctiles
-  objects/Player.ts           Movimiento y estado del jugador
-  systems/LevelGenerator.ts   Generación procedural del nivel
+  game/
+    config.ts                 Escala, física y escenas
+    textures.ts               Pixel art procedural
+    audio.ts                  Música y SFX con Web Audio
+    save.ts                   Persistencia y migración
+    hints.ts                  Textos e iconos de las leyendas contextuales
+    levels/
+      types.ts                Tipos de niveles, beats y layouts fijos
+      district1.ts            Los 4 niveles del Distrito 1
+      index.ts                Registro y orden de campaña
+  objects/
+    Player.ts                 Movimiento parkour
+    enemies/
+      Enemy.ts                Clase base
+      Sweeper.ts              Barredor
+      SentryDrone.ts          Dron Vigía / perseguidor
+  systems/
+    LevelBuilder.ts           Niveles de campaña por beats o layout fijo
+    LevelGenerator.ts         Generación infinita (Carrera libre)
+  scenes/
+    BootScene.ts              Genera texturas
+    MenuScene.ts              Menú principal
+    LevelSelectScene.ts       Selección de nivel
+    GameScene.ts              Partida, objetivos y resultados
+    UIScene.ts                HUD y controles táctiles
 ```
 
 ## Ajustes rápidos
 
-Los valores de sensación de juego están en `src/objects/Player.ts`:
+Sensación de movimiento en `src/objects/Player.ts`:
 
 - `moveSpeed`, `groundAccel`, `airAccel`, `jumpSpeed`, `doubleJumpSpeed`.
 - `coyoteMs`, `bufferMs`.
 
-La dificultad y los tipos de chunk están en `src/systems/LevelGenerator.ts`.
+Diseño de niveles en `src/game/levels/district1.ts` y reglas del constructor en
+`src/systems/LevelBuilder.ts`. Los textos e iconos de las leyendas viven en
+`src/game/hints.ts`.
+
+Dificultad de la Carrera libre en `src/systems/LevelGenerator.ts`.
+
+Volúmenes en `src/game/audio.ts` (`sfxBus.gain` y la rampa de `musicBus`).
+
+## Estado
+
+Vertical slice del Distrito 1 completo:
+
+- Campaña híbrida (beats handcrafted + relleno con semilla), con 1-1 como
+  tutorial fijo.
+- Checkpoints, señales, baliza, resultados y guardado.
+- Leyendas contextuales flotantes en 1-1, adaptadas a teclado, táctil y gamepad,
+  con presentación de fragmentos, núcleos y salto de pared.
+- Barredor pisoteable y Dron Vigía con láser telegrafiado.
+- HUD de campaña, menú, selección de nivel y pausa.
+- Carrera libre conservada.
+
+Pendiente para siguientes iteraciones: Distritos 2–5, jefe EL VIGÍA, Impulso
+aéreo jugable, torretas, minas y peligros avanzados.

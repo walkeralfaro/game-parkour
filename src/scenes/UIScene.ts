@@ -1,13 +1,35 @@
 import Phaser from 'phaser'
 import { audio } from '../game/audio'
+import { GAME_WIDTH } from '../game/config'
+import { HINT_COPY, HINT_ICONS } from '../game/hints'
+import type { ControlScheme, HintIcon } from '../game/hints'
+import type { HintId } from '../game/levels/types'
+import { addTextButton, UI_FONT } from '../game/ui'
 import type { GameScene } from './GameScene'
+
+const HINT_HEIGHT = 52
+const HINT_HALF_WIDTH = 106
+const HUD_BOTTOM = 34
 
 export class UIScene extends Phaser.Scene {
   private gs!: GameScene
-  private distanceText!: Phaser.GameObjects.Text
-  private orbText!: Phaser.GameObjects.Text
-  private recordText!: Phaser.GameObjects.Text
+  private levelText!: Phaser.GameObjects.Text
+  private primaryText!: Phaser.GameObjects.Text
+  private secondaryText!: Phaser.GameObjects.Text
+  private tertiaryText!: Phaser.GameObjects.Text
+  private timeText!: Phaser.GameObjects.Text
+  private chainText!: Phaser.GameObjects.Text
   private muteText!: Phaser.GameObjects.Text
+  private pauseText!: Phaser.GameObjects.Text
+  private pauseOverlay!: Phaser.GameObjects.Container
+  private hintPanel!: Phaser.GameObjects.Container
+  private hintIcons!: Phaser.GameObjects.Container
+  private hintTitle!: Phaser.GameObjects.Text
+  private hintText!: Phaser.GameObjects.Text
+  private currentHint: HintId | null = null
+  private hintTween: Phaser.Tweens.Tween | null = null
+  private controlScheme: ControlScheme = 'keyboard'
+  private padWasActive = false
   private hasTouch = false
 
   constructor() {
@@ -18,34 +40,62 @@ export class UIScene extends Phaser.Scene {
     this.gs = this.scene.get('GameScene') as GameScene
 
     this.add
-      .rectangle(0, 0, 480, 24, 0x05070d, 0.35)
+      .rectangle(0, 0, 480, 32, 0x05070d, 0.42)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(5)
 
     const style: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: 'monospace',
-      fontSize: '9px',
+      fontFamily: UI_FONT,
+      fontSize: '8px',
     }
 
-    this.distanceText = this.add
-      .text(8, 6, 'DISTANCIA 000 m', { ...style, color: '#7df9ff' })
+    this.levelText = this.add
+      .text(8, 5, '', { ...style, fontSize: '9px', color: '#7df9ff' })
       .setScrollFactor(0)
       .setDepth(10)
 
-    this.orbText = this.add
-      .text(8, 17, 'ORBES 00', { ...style, color: '#ffd479' })
+    this.primaryText = this.add
+      .text(8, 17, '', { ...style, color: '#ffd479' })
       .setScrollFactor(0)
       .setDepth(10)
 
-    this.recordText = this.add
-      .text(472, 6, 'RÉCORD 0 m', { ...style, color: '#5c7ba8' })
+    this.secondaryText = this.add
+      .text(96, 17, '', { ...style, color: '#cfe8ff' })
+      .setScrollFactor(0)
+      .setDepth(10)
+
+    this.tertiaryText = this.add
+      .text(200, 17, '', { ...style, color: '#b45cff' })
+      .setScrollFactor(0)
+      .setDepth(10)
+
+    this.chainText = this.add
+      .text(398, 17, '', { ...style, color: '#7df9ff' })
       .setOrigin(1, 0)
       .setScrollFactor(0)
       .setDepth(10)
 
+    this.timeText = this.add
+      .text(472, 5, '', { ...style, fontSize: '9px', color: '#cfe8ff' })
+      .setOrigin(1, 0)
+      .setScrollFactor(0)
+      .setDepth(10)
+
+    this.pauseText = this.add
+      .text(440, 17, 'II', { ...style, fontSize: '9px', color: '#7df9ff' })
+      .setOrigin(1, 0)
+      .setScrollFactor(0)
+      .setDepth(10)
+      .setInteractive({ useHandCursor: true })
+
+    this.pauseText.on('pointerdown', () => {
+      audio.resume()
+      this.gs.togglePause()
+    })
+
     this.muteText = this.add
-      .text(472, 17, 'SONIDO ON', { ...style, fontSize: '8px', color: '#7df9ff' })
+      .text(390, 5, 'SONIDO ON', { ...style, color: '#7df9ff' })
       .setOrigin(1, 0)
       .setScrollFactor(0)
       .setDepth(10)
@@ -64,10 +114,22 @@ export class UIScene extends Phaser.Scene {
       (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
 
     if (this.hasTouch) {
+      this.controlScheme = 'touch'
       this.createTouchControls()
     }
 
+    this.createHintPanel()
+
+    this.input.keyboard?.off('keydown', this.onKeyDown)
+    this.input.keyboard?.on('keydown', this.onKeyDown)
+
+    this.createPauseOverlay()
+
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.keyboard?.off('keydown', this.onKeyDown)
+      this.hintTween?.remove()
+      this.hintTween = null
+
       const game = this.scene.get('GameScene') as GameScene | undefined
       if (!game) return
       game.setTouchLeft(false)
@@ -80,15 +142,282 @@ export class UIScene extends Phaser.Scene {
     if (!this.gs || !this.gs.hud) return
 
     const hud = this.gs.hud
-    this.distanceText.setText(`DISTANCIA ${String(hud.distance).padStart(3, '0')} m`)
-    this.orbText.setText(`ORBES ${String(hud.orbs).padStart(2, '0')}`)
-    this.recordText.setText(`RÉCORD ${hud.record} m`)
+
+    // El HUD se adapta al modo.
+    if (hud.mode === 'campaign') {
+      this.levelText.setText(`${hud.levelId}  ${hud.levelName.toUpperCase()}`)
+      this.primaryText.setText(
+        `SEÑALES ${'●'.repeat(hud.signals)}${'○'.repeat(Math.max(0, hud.maxSignals - hud.signals))}`,
+      )
+      this.secondaryText.setText(
+        `FRAG ${String(hud.orbs).padStart(2, '0')}/${String(hud.orbTotal).padStart(2, '0')}`,
+      )
+      this.tertiaryText.setText(`NÚCLEOS ${hud.cores}/${hud.coreTotal}`)
+      this.chainText.setText(`CADENA x${hud.chain}`)
+      this.chainText.setColor(hud.chain > 1 ? '#ffd479' : '#5c7ba8')
+      this.timeText.setText(this.formatTime(hud.timeMs))
+    } else {
+      this.levelText.setText('CARRERA LIBRE')
+      this.primaryText.setText(`DISTANCIA ${String(hud.distance).padStart(3, '0')} m`)
+      this.secondaryText.setText(`ORBES ${String(hud.orbs).padStart(2, '0')}`)
+      this.tertiaryText.setText('')
+      this.chainText.setText(`RÉCORD ${hud.record} m`).setColor('#5c7ba8')
+      this.timeText.setText('')
+    }
 
     if (hud.muted) {
       this.muteText.setText('SONIDO OFF').setColor('#5c7ba8')
     } else {
       this.muteText.setText('SONIDO ON').setColor('#7df9ff')
     }
+
+    this.pauseOverlay.setVisible(hud.paused)
+
+    this.detectGamepadScheme()
+    this.refreshHint(hud.hint)
+    this.updateHintPosition()
+  }
+
+  private refreshHint(hint: HintId | null): void {
+    if (hint === this.currentHint) return
+    this.currentHint = hint
+
+    if (!hint) {
+      this.hideHint()
+      return
+    }
+
+    this.renderHint(hint)
+  }
+
+  private renderHint(hint: HintId): void {
+    const copy = HINT_COPY[hint]
+    this.hintTitle.setText(copy.title).setColor(copy.color)
+    this.hintText.setText(copy.text)
+    this.hintIcons.removeAll(true)
+    this.drawHintIcon(HINT_ICONS[hint][this.controlScheme], this.hintIcons, 0, -44)
+
+    this.hintTween?.remove()
+    const wasVisible = this.hintPanel.visible && this.hintPanel.alpha > 0.5
+    this.hintPanel.setVisible(true)
+
+    if (wasVisible) {
+      this.hintPanel.setAlpha(0.92)
+    } else {
+      this.hintPanel.setAlpha(0)
+      this.hintTween = this.tweens.add({
+        targets: this.hintPanel,
+        alpha: 0.92,
+        duration: 160,
+      })
+    }
+  }
+
+  private hideHint(): void {
+    this.hintTween?.remove()
+    if (!this.hintPanel.visible) return
+
+    this.hintTween = this.tweens.add({
+      targets: this.hintPanel,
+      alpha: 0,
+      duration: 140,
+      onComplete: () => {
+        this.hintPanel.setVisible(false)
+        this.hintTween = null
+      },
+    })
+  }
+
+  private updateHintPosition(): void {
+    if (!this.currentHint) return
+
+    const camera = this.gs.cameras.main
+    const bob = Math.sin(this.time.now / 420) * 2
+    const x = this.gs.hud.hintX - camera.scrollX
+    const y = this.gs.hud.hintY - camera.scrollY + bob
+
+    this.hintPanel.setPosition(
+      Phaser.Math.Clamp(x, HINT_HALF_WIDTH + 6, GAME_WIDTH - HINT_HALF_WIDTH - 6),
+      Math.max(y, HUD_BOTTOM + HINT_HEIGHT),
+    )
+  }
+
+  private drawHintIcon(
+    icon: HintIcon,
+    target: Phaser.GameObjects.Container,
+    x: number,
+    y: number,
+  ): void {
+    if (icon.kind === 'combo') {
+      for (const part of icon.parts) {
+        this.drawHintIcon(part.icon, target, x + part.dx, y)
+      }
+      return
+    }
+
+    if (icon.kind === 'keycap') {
+      const label = this.add
+        .text(x, y, icon.label, {
+          fontFamily: UI_FONT,
+          fontSize: '7px',
+          color: '#eafeff',
+          stroke: '#05070d',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+
+      target.add(label)
+      return
+    }
+
+    const count = icon.repeat ?? 1
+    const gap = 24
+    const startX = x - ((count - 1) * gap) / 2
+
+    for (let i = 0; i < count; i += 1) {
+      target.add(this.add.image(startX + i * gap, y, icon.key).setScale(icon.scale))
+    }
+  }
+
+  private setControlScheme(scheme: ControlScheme): void {
+    if (this.controlScheme === scheme) return
+    this.controlScheme = scheme
+    if (this.currentHint) this.renderHint(this.currentHint)
+  }
+
+  private readonly onKeyDown = (): void => {
+    this.setControlScheme('keyboard')
+  }
+
+  private detectGamepadScheme(): void {
+    const pad = this.input.gamepad?.pad1
+    if (!pad) return
+
+    const active =
+      pad.A ||
+      pad.B ||
+      pad.X ||
+      pad.Y ||
+      pad.left ||
+      pad.right ||
+      pad.up ||
+      pad.down ||
+      (pad.buttons[9]?.pressed ?? false) ||
+      Math.abs(pad.leftStick.x) > 0.4 ||
+      Math.abs(pad.leftStick.y) > 0.4
+
+    if (active !== this.padWasActive) {
+      this.padWasActive = active
+      if (active) this.setControlScheme('gamepad')
+    }
+  }
+
+  private createHintPanel(): void {
+    this.hintTitle = this.add
+      .text(0, -22, '', {
+        fontFamily: UI_FONT,
+        fontSize: '8px',
+        color: '#7df9ff',
+        stroke: '#05070d',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5, 1)
+
+    this.hintText = this.add
+      .text(0, -8, '', {
+        fontFamily: UI_FONT,
+        fontSize: '7px',
+        color: '#cfe8ff',
+        align: 'center',
+        wordWrap: { width: 210 },
+        stroke: '#05070d',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5, 1)
+
+    this.hintIcons = this.add.container(0, 0)
+
+    this.hintPanel = this.add
+      .container(0, 0, [this.hintText, this.hintTitle, this.hintIcons])
+      .setDepth(15)
+      .setScrollFactor(0)
+      .setAlpha(0)
+      .setVisible(false)
+  }
+
+  private formatTime(timeMs: number): string {
+    const total = Math.max(0, Math.floor(timeMs / 1000))
+    const minutes = Math.floor(total / 60)
+    const seconds = String(total % 60).padStart(2, '0')
+    return `${minutes}:${seconds}`
+  }
+
+  private createPauseOverlay(): void {
+    const background = this.add
+      .rectangle(0, 0, 480, 270, 0x05070d, 0.84)
+      .setOrigin(0)
+      .setInteractive()
+
+    const title = this.add
+      .text(240, 72, 'PAUSA', {
+        fontFamily: UI_FONT,
+        fontSize: '26px',
+        color: '#7df9ff',
+        stroke: '#0b0f1a',
+        strokeThickness: 5,
+      })
+      .setOrigin(0.5)
+
+    const subtitle = this.add
+      .text(240, 100, 'El distrito puede esperar', {
+        fontFamily: UI_FONT,
+        fontSize: '9px',
+        color: '#5c7ba8',
+      })
+      .setOrigin(0.5)
+
+    const resume = addTextButton(this, 240, 146, 'CONTINUAR', () => {
+      audio.select()
+      this.gs.togglePause()
+    })
+
+    const restart = addTextButton(
+      this,
+      240,
+      170,
+      'REINICIAR NIVEL',
+      () => {
+        audio.select()
+        this.gs.restartLevel()
+      },
+      { color: '#ffd479' },
+    )
+
+    const exit = addTextButton(
+      this,
+      240,
+      194,
+      'SALIR AL MENÚ',
+      () => {
+        audio.select()
+        this.gs.exitToMenu()
+      },
+      { color: '#b45cff' },
+    )
+
+    const hint = this.add
+      .text(240, 232, 'P / ESC PARA CONTINUAR', {
+        fontFamily: UI_FONT,
+        fontSize: '8px',
+        color: '#3d5578',
+      })
+      .setOrigin(0.5)
+
+    this.pauseOverlay = this.add
+      .container(0, 0, [background, title, subtitle, resume, restart, exit, hint])
+      .setDepth(60)
+      .setScrollFactor(0)
+      .setVisible(false)
   }
 
   private createTouchControls(): void {
@@ -142,6 +471,7 @@ export class UIScene extends Phaser.Scene {
     button.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       pointerId = pointer.id
       button.setAlpha(1)
+      this.setControlScheme('touch')
       onDown()
     })
 

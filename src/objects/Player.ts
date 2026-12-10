@@ -5,6 +5,7 @@ export interface PlayerInput {
   right: boolean
   jumpDown: boolean
   jumpPressed: boolean
+  dashPressed: boolean
 }
 
 function approach(value: number, target: number, amount: number): number {
@@ -34,6 +35,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private runTimer = 0
   private runFrame = 0
   private facing = 1
+  private invulnUntil = 0
+  private airDashUsed = false
+  private airDashUnlocked = false
 
   public alive = true
 
@@ -47,6 +51,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.setSize(9, 18)
     this.body.setOffset(1, 2)
     this.body.setMaxVelocity(260, 620)
+  }
+
+  setAirDashUnlocked(value: boolean): void {
+    this.airDashUnlocked = value
+  }
+
+  isInvulnerable(time: number): boolean {
+    return time < this.invulnUntil
+  }
+
+  grantInvulnerability(ms: number): void {
+    this.invulnUntil = this.scene.time.now + ms
+  }
+
+  knockback(direction: number): void {
+    this.body.setVelocity(direction * 165, -215)
+    this.grantInvulnerability(1000)
   }
 
   update(time: number, delta: number, input: PlayerInput): void {
@@ -67,6 +88,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const touchingLeft = this.body.blocked.left || this.body.touching.left
     const touchingRight = this.body.blocked.right || this.body.touching.right
     this.wallDir = !grounded && (touchingLeft || touchingRight) ? (touchingLeft ? -1 : 1) : 0
+
+    if (grounded || this.wallDir !== 0) {
+      this.airDashUsed = false
+    }
 
     if (input.jumpPressed) {
       this.jumpBufferedAt = time
@@ -92,6 +117,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Salto de altura variable: soltar antes corta el impulso.
     if (!input.jumpDown && this.body.velocity.y < -140) {
       this.body.velocity.y = -140
+    }
+
+    // Impulso aéreo: dash horizontal corto, una vez por estancia en el aire.
+    if (
+      input.dashPressed &&
+      this.airDashUnlocked &&
+      !grounded &&
+      this.wallDir === 0 &&
+      !this.airDashUsed
+    ) {
+      this.airDashUsed = true
+      this.body.velocity.x = this.facing * 255
+      if (this.body.velocity.y > 0) this.body.velocity.y = -40
+      this.scene.events.emit('fx-dash', this.x, this.y)
     }
 
     // Deslizamiento por pared.
@@ -124,6 +163,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.updateTexture(grounded, dir, delta)
+
+    // Parpadeo de invulnerabilidad.
+    if (this.invulnUntil > time) {
+      this.setAlpha(Math.floor(time / 70) % 2 === 0 ? 0.35 : 1)
+    } else {
+      this.setAlpha(1)
+    }
+
     this.wasGrounded = grounded
   }
 
@@ -170,5 +217,22 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setTint(0xff5555)
     this.body.setVelocity(0, 0)
     this.body.setAllowGravity(false)
+  }
+
+  revive(x: number, y: number): void {
+    this.alive = true
+    this.wasGrounded = false
+    this.wallDir = 0
+    this.wallJumpLockUntil = 0
+    this.jumpBufferedAt = -9999
+    this.jumpsUsed = 0
+    this.airDashUsed = false
+    this.body.setAllowGravity(true)
+    this.body.reset(x, y)
+    this.body.setVelocity(0, 0)
+    this.clearTint()
+    this.setAlpha(1)
+    this.setTexture('player-idle')
+    this.grantInvulnerability(950)
   }
 }

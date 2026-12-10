@@ -150,6 +150,81 @@ class AudioFx {
     this.oscAt(now + 0.16, 'square', 659, 659, 0.12, 0.12, bus)
   }
 
+  select(): void {
+    const bus = this.sfxTarget()
+    const now = this.ctx?.currentTime
+    if (!bus || now === undefined) return
+    this.oscAt(now, 'square', 520, 520, 0.05, 0.09, bus)
+    this.oscAt(now + 0.05, 'square', 700, 700, 0.07, 0.09, bus)
+  }
+
+  checkpoint(): void {
+    const bus = this.sfxTarget()
+    const now = this.ctx?.currentTime
+    if (!bus || now === undefined) return
+    this.oscAt(now, 'triangle', 520, 660, 0.1, 0.2, bus)
+    this.oscAt(now + 0.09, 'triangle', 660, 880, 0.16, 0.18, bus)
+  }
+
+  core(): void {
+    const bus = this.sfxTarget()
+    const now = this.ctx?.currentTime
+    if (!bus || now === undefined) return
+    this.oscAt(now, 'sine', 880, 880, 0.12, 0.18, bus)
+    this.oscAt(now + 0.06, 'sine', 1109, 1109, 0.12, 0.16, bus)
+    this.oscAt(now + 0.12, 'sine', 1319, 1319, 0.18, 0.14, bus)
+  }
+
+  beacon(): void {
+    const bus = this.sfxTarget()
+    const now = this.ctx?.currentTime
+    if (!bus || now === undefined) return
+    const notes = [523.25, 659.25, 783.99, 1046.5]
+    notes.forEach((freq, index) => {
+      this.oscAt(now + index * 0.12, 'square', freq, freq, 0.18, 0.14, bus)
+    })
+  }
+
+  damage(): void {
+    const bus = this.sfxTarget()
+    const now = this.ctx?.currentTime
+    if (!bus || now === undefined) return
+    this.oscAt(now, 'sawtooth', 260, 90, 0.3, 0.22, bus)
+    this.noiseAt(now, 0.18, 0.12, 'lowpass', 1400, 300, bus)
+  }
+
+  fall(): void {
+    const bus = this.sfxTarget()
+    const now = this.ctx?.currentTime
+    if (!bus || now === undefined) return
+    this.oscAt(now, 'sawtooth', 380, 70, 0.42, 0.18, bus)
+    this.noiseAt(now, 0.3, 0.08, 'lowpass', 1600, 200, bus)
+  }
+
+  stomp(): void {
+    const bus = this.sfxTarget()
+    const now = this.ctx?.currentTime
+    if (!bus || now === undefined) return
+    this.oscAt(now, 'square', 160, 60, 0.12, 0.24, bus)
+    this.oscAt(now, 'sine', 90, 50, 0.16, 0.2, bus)
+    this.noiseAt(now, 0.1, 0.1, 'lowpass', 1200, 300, bus)
+  }
+
+  laserCharge(): void {
+    const bus = this.sfxTarget()
+    const now = this.ctx?.currentTime
+    if (!bus || now === undefined) return
+    this.oscAt(now, 'sine', 260, 900, 0.55, 0.07, bus)
+  }
+
+  laserFire(): void {
+    const bus = this.sfxTarget()
+    const now = this.ctx?.currentTime
+    if (!bus || now === undefined) return
+    this.noiseAt(now, 0.12, 0.13, 'bandpass', 2200, 700, bus)
+    this.oscAt(now, 'square', 900, 280, 0.1, 0.1, bus)
+  }
+
   // --- Música --------------------------------------------------------------
 
   startMusic(): void {

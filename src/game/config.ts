@@ -3,6 +3,8 @@ import { BootScene } from '../scenes/BootScene'
 import { MenuScene } from '../scenes/MenuScene'
 import { GameScene } from '../scenes/GameScene'
 import { UIScene } from '../scenes/UIScene'
+import { LevelSelectScene } from '../scenes/LevelSelectScene'
+import { ResultsScene } from '../scenes/ResultsScene'
 
 export const GAME_WIDTH = 480
 export const GAME_HEIGHT = 270
@@ -30,6 +32,7 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   },
   input: {
     activePointers: 3,
+    gamepad: true,
   },
-  scene: [BootScene, MenuScene, GameScene, UIScene],
+  scene: [BootScene, MenuScene, LevelSelectScene, GameScene, UIScene, ResultsScene],
 }
