@@ -192,11 +192,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private updateTexture(grounded: boolean, dir: number, delta: number): void {
     if (!grounded) {
+      this.anims.stop()
       this.setTexture(this.wallDir !== 0 ? 'player-wall' : 'player-jump')
       return
     }
 
     if (dir !== 0) {
+      this.anims.stop()
       this.runTimer += delta
       if (this.runTimer >= 110) {
         this.runTimer = 0
@@ -205,7 +207,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.setTexture(this.runFrame === 0 ? 'player-run-0' : 'player-run-1')
     } else {
       this.runTimer = 0
-      this.setTexture('player-idle')
+      this.anims.play('player-idle', true)
     }
   }
 
@@ -213,6 +215,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (!this.alive) return
 
     this.alive = false
+    this.anims.stop()
     this.setTexture('player-jump')
     this.setTint(0xff5555)
     this.body.setVelocity(0, 0)
@@ -232,6 +235,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.setVelocity(0, 0)
     this.clearTint()
     this.setAlpha(1)
+    this.anims.stop()
     this.setTexture('player-idle')
     this.grantInvulnerability(950)
   }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { Orb } from '../objects/collectibles/Orb'
 
 const TILE = 16
 const GROUND_Y = 232
@@ -232,10 +233,9 @@ export class LevelGenerator {
     return wall
   }
 
-  private addOrb(x: number, y: number): Phaser.Physics.Arcade.Image {
-    const orb = this.scene.physics.add.staticImage(x, y, 'orb') as Phaser.Physics.Arcade.Image
+  private addOrb(x: number, y: number): Orb {
+    const orb = new Orb(this.scene, x, y)
 
-    orb.setDepth(8)
     this.orbGroup.add(orb)
     this.chunkObjects.push(orb)
     return orb

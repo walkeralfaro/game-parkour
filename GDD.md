@@ -118,6 +118,10 @@ teclas, iconos o texto, y separan el icono del título y de la descripción.
   nivel; el porcentaje afecta al rango.
 - **Núcleos:** 3 por nivel (excepto la huida), colocados en rutas altas o
   difíciles. Son el objetivo opcional de maestría.
+- **Animación:** fragmentos y núcleos pulsan suavemente (escala) y al recogerse se
+  capturan con un tween breve y un anillo expansivo (cian el fragmento, púrpura el
+  núcleo) más el destello de partículas. Sin shaders; la recogida se cuenta una sola
+  vez y al instante, aunque la animación siga unos píxeles más.
 - **Espaciado mínimo en 1-1:** 48 px entre fragmentos, 72 px entre fragmento y
   núcleo y 160 px entre núcleos, medidos centro a centro.
 - **Plataformas de 1-1:** al menos 32 px de borde a borde, incluida la pared del
@@ -261,7 +265,13 @@ Todos los enemigos se resuelven con movimiento; no hay botón de ataque.
 - Todo el pixel art se genera por código.
 - Jugador naranja para máxima legibilidad.
 - Enemigos en magenta/rojo; colectibles en ámbar/cian.
-- Parallax de ciudad en dos capas, luna, estrellas y ventanas iluminadas.
+- Idle del jugador con respiración sutil: la bufanda acompaña con retraso y parpadea
+  de vez en cuando; no flota ni despega del suelo.
+- Parallax de ciudad en dos capas, luna, estrellas y ventanas iluminadas. El fondo es
+  un sistema independiente definido por escenario (cada nivel declara su
+  `backgroundId`): las estrellas destellan en contrafase, la luna tiene halo, las
+  antenas parpadean y cae lluvia fina sobre el Distrito 1, también en menú,
+  selección y resultados.
 
 ### 9.2 Audio
 - Música chiptune procedural (Web Audio) con progresión Am–F–C–G.

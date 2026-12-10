@@ -91,7 +91,7 @@ function seededRandom(seed: number): () => number {
   }
 }
 
-type RunnerPose = 'idle' | 'run0' | 'run1' | 'jump' | 'wall'
+type RunnerPose = 'idle' | 'breathe' | 'blink' | 'run0' | 'run1' | 'jump' | 'wall'
 
 function drawRunner(ctx: CanvasRenderingContext2D, pose: RunnerPose): void {
   const P = COLORS.player
@@ -104,28 +104,32 @@ function drawRunner(ctx: CanvasRenderingContext2D, pose: RunnerPose): void {
   // Bufanda
   rect(ctx, 1, 7, 2, 2, SC)
   rect(ctx, 0, 9, 2, 1, SC)
-  if (pose === 'run0' || pose === 'jump') {
+  if (pose === 'run0' || pose === 'jump' || pose === 'blink') {
     rect(ctx, 0, 6, 2, 1, SCL)
   }
-  if (pose === 'run1') {
+  if (pose === 'run1' || pose === 'breathe') {
     rect(ctx, 0, 10, 2, 1, SCL)
   }
 
+  const lift = pose === 'breathe' ? 1 : 0
+
   // Cabeza
-  rect(ctx, 3, 1, 7, 6, P)
-  rect(ctx, 3, 1, 7, 2, L)
-  rect(ctx, 4, 3, 5, 2, COLORS.visor)
-  rect(ctx, 5, 3, 3, 1, COLORS.eye)
+  rect(ctx, 3, 1 - lift, 7, 6, P)
+  rect(ctx, 3, 1 - lift, 7, 2, L)
+  rect(ctx, 4, 3 - lift, 5, 2, COLORS.visor)
+  if (pose !== 'blink') {
+    rect(ctx, 5, 3 - lift, 3, 1, COLORS.eye)
+  }
 
   // Torso
-  rect(ctx, 3, 7, 7, 7, P)
-  rect(ctx, 3, 7, 2, 7, L)
-  rect(ctx, 8, 7, 2, 7, D)
+  rect(ctx, 3, 7 - lift, 7, 7 + lift, P)
+  rect(ctx, 3, 7 - lift, 2, 7 + lift, L)
+  rect(ctx, 8, 7 - lift, 2, 7 + lift, D)
 
   // Brazos
-  if (pose === 'idle') {
-    rect(ctx, 2, 8, 1, 5, D)
-    rect(ctx, 10, 8, 1, 5, D)
+  if (pose === 'idle' || pose === 'breathe' || pose === 'blink') {
+    rect(ctx, 2, 8 - lift, 1, 5 + lift, D)
+    rect(ctx, 10, 8 - lift, 1, 5 + lift, D)
   } else if (pose === 'run0') {
     rect(ctx, 1, 9, 2, 3, D)
     rect(ctx, 10, 8, 1, 4, D)
@@ -268,6 +272,8 @@ function makeBackgrounds(scene: Phaser.Scene): void {
     }
   })
 
+  const beaconTips: Array<{ x: number; y: number }> = []
+
   makeTexture(scene, 'bg-near', GAME_WIDTH, GAME_HEIGHT, (ctx) => {
     const randCity = seededRandom(7777)
     let x = 0
@@ -291,8 +297,10 @@ function makeBackgrounds(scene: Phaser.Scene): void {
 
       // Antena
       if (randCity() > 0.7) {
-        rect(ctx, bx + Math.floor(width / 2), top - 10, 1, 10, COLORS.cityLight)
-        rect(ctx, bx + Math.floor(width / 2) - 1, top - 10, 3, 1, COLORS.windowCyan)
+        const tipX = bx + Math.floor(width / 2)
+        rect(ctx, tipX, top - 10, 1, 10, COLORS.cityLight)
+        rect(ctx, tipX - 1, top - 10, 3, 1, COLORS.windowCyan)
+        beaconTips.push({ x: tipX, y: top - 10 })
       }
     }
 
@@ -308,6 +316,54 @@ function makeBackgrounds(scene: Phaser.Scene): void {
     const wrapHeight = 58
     drawBuilding(-8, wrapWidth, wrapHeight)
     rect(ctx, GAME_WIDTH - 8, GAME_HEIGHT - wrapHeight, 8, wrapHeight, COLORS.city)
+  })
+
+  const makeStars = (key: string, seed: number): void => {
+    const starRand = seededRandom(seed)
+    makeTexture(scene, key, GAME_WIDTH, GAME_HEIGHT, (ctx) => {
+      for (let i = 0; i < 45; i += 1) {
+        const x = Math.floor(starRand() * GAME_WIDTH)
+        const y = Math.floor(starRand() * 150) + 6
+        const big = starRand() > 0.5
+        rect(ctx, x, y, big ? 2 : 1, big ? 2 : 1, COLORS.star)
+      }
+    })
+  }
+  makeStars('bg-stars-a', 20241)
+  makeStars('bg-stars-b', 20242)
+
+  makeTexture(scene, 'bg-halo', GAME_WIDTH, GAME_HEIGHT, (ctx) => {
+    pixelCircle(ctx, 398, 48, 19, COLORS.moon)
+  })
+
+  const makeBeacons = (key: string, parity: number): void => {
+    makeTexture(scene, key, GAME_WIDTH, GAME_HEIGHT, (ctx) => {
+      beaconTips.forEach((tip, index) => {
+        if (index % 2 !== parity) return
+        for (const offset of [-GAME_WIDTH, 0, GAME_WIDTH]) {
+          rect(ctx, tip.x + offset - 1, tip.y, 3, 1, '#ff6b6b')
+        }
+      })
+    })
+  }
+  makeBeacons('bg-beacons-a', 0)
+  makeBeacons('bg-beacons-b', 1)
+
+  makeTexture(scene, 'bg-rain', GAME_WIDTH, GAME_HEIGHT, (ctx) => {
+    const rainRand = seededRandom(31415)
+    const drawDrop = (x: number, y: number): void => {
+      rect(ctx, x, y, 1, 3, 'rgba(125, 249, 255, 0.55)')
+      rect(ctx, x + 1, y + 3, 1, 2, 'rgba(125, 249, 255, 0.55)')
+    }
+    for (let i = 0; i < 70; i += 1) {
+      const x = Math.floor(rainRand() * GAME_WIDTH)
+      const y = Math.floor(rainRand() * GAME_HEIGHT)
+      for (const offsetX of [-GAME_WIDTH, 0, GAME_WIDTH]) {
+        for (const offsetY of [-GAME_HEIGHT, 0, GAME_HEIGHT]) {
+          drawDrop(x + offsetX, y + offsetY)
+        }
+      }
+    }
   })
 }
 
@@ -344,7 +400,23 @@ export function createTextures(scene: Phaser.Scene): void {
     rect(ctx, 0, 1, 4, 2, '#dff8ff')
   })
 
+  makeTexture(scene, 'fx-ring', 28, 28, (ctx) => {
+    for (let i = 0; i < 24; i += 1) {
+      const angle = (i / 24) * Math.PI * 2
+      rect(
+        ctx,
+        Math.round(14 + Math.cos(angle) * 11) - 1,
+        Math.round(14 + Math.sin(angle) * 11) - 1,
+        2,
+        2,
+        '#ffffff',
+      )
+    }
+  })
+
   makeTexture(scene, 'player-idle', 12, 20, (ctx) => drawRunner(ctx, 'idle'))
+  makeTexture(scene, 'player-idle-breathe', 12, 20, (ctx) => drawRunner(ctx, 'breathe'))
+  makeTexture(scene, 'player-idle-blink', 12, 20, (ctx) => drawRunner(ctx, 'blink'))
   makeTexture(scene, 'player-run-0', 12, 20, (ctx) => drawRunner(ctx, 'run0'))
   makeTexture(scene, 'player-run-1', 12, 20, (ctx) => drawRunner(ctx, 'run1'))
   makeTexture(scene, 'player-jump', 12, 20, (ctx) => drawRunner(ctx, 'jump'))

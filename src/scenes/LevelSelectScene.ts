@@ -1,9 +1,11 @@
 import Phaser from 'phaser'
 import { audio } from '../game/audio'
+import { DEFAULT_BACKGROUND_ID, getBackgroundDefinition } from '../game/backgrounds'
 import { GAME_HEIGHT, GAME_WIDTH } from '../game/config'
 import { CAMPAIGN_LEVELS } from '../game/levels'
 import { loadSave } from '../game/save'
 import type { LevelResult } from '../game/save'
+import { ParallaxBackground } from '../systems/ParallaxBackground'
 import { addTextButton, UI_FONT } from '../game/ui'
 
 const RANK_COLOR: Record<string, string> = {
@@ -15,8 +17,7 @@ const RANK_COLOR: Record<string, string> = {
 
 export class LevelSelectScene extends Phaser.Scene {
   private started = false
-  private bgFar!: Phaser.GameObjects.TileSprite
-  private bgNear!: Phaser.GameObjects.TileSprite
+  private background!: ParallaxBackground
 
   constructor() {
     super('LevelSelectScene')
@@ -27,16 +28,11 @@ export class LevelSelectScene extends Phaser.Scene {
     this.started = false
     this.cameras.main.fadeIn(220, 5, 7, 13)
 
-    this.bgFar = this.add
-      .tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg-far')
-      .setOrigin(0)
-      .setDepth(-20)
-
-    this.bgNear = this.add
-      .tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg-near')
-      .setOrigin(0)
-      .setDepth(-10)
-      .setAlpha(0.72)
+    this.background = new ParallaxBackground(
+      this,
+      getBackgroundDefinition(DEFAULT_BACKGROUND_ID),
+      { nearAlpha: 0.72 },
+    )
 
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x05070d, 0.42).setOrigin(0)
 
@@ -162,8 +158,8 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.bgFar.tilePositionX += delta * 0.004
-    this.bgNear.tilePositionX += delta * 0.01
+    this.background.drift(delta, 0.004, 0.01)
+    this.background.advanceAmbient(delta)
   }
 
   private resultLabel(unlocked: boolean, result: LevelResult | undefined): string {

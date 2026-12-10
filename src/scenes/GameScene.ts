@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { audio } from '../game/audio'
+import { DEFAULT_BACKGROUND_ID, getBackgroundDefinition } from '../game/backgrounds'
 import { GAME_HEIGHT, GAME_WIDTH } from '../game/config'
 import { getContinueLevelId, getLevel, getNextLevelId } from '../game/levels'
 import type { HintId, HintTrigger, LevelDefinition } from '../game/levels/types'
@@ -12,6 +13,8 @@ import {
 } from '../game/save'
 import type { LevelResult, Rank } from '../game/save'
 import type { Enemy } from '../objects/enemies/Enemy'
+import type { Core } from '../objects/collectibles/Core'
+import type { Orb } from '../objects/collectibles/Orb'
 import { SentryDrone } from '../objects/enemies/SentryDrone'
 import { Sweeper } from '../objects/enemies/Sweeper'
 import { Player } from '../objects/Player'
@@ -19,6 +22,7 @@ import type { PlayerInput } from '../objects/Player'
 import { GROUND_Y, LevelBuilder } from '../systems/LevelBuilder'
 import type { BuiltLevel } from '../systems/LevelBuilder'
 import { LevelGenerator } from '../systems/LevelGenerator'
+import { ParallaxBackground } from '../systems/ParallaxBackground'
 
 const START_X = 60
 
@@ -80,8 +84,7 @@ export class GameScene extends Phaser.Scene {
   private readonly activatedCheckpoints = new Set<Phaser.Physics.Arcade.Image>()
 
   private keys: GameKeys | null = null
-  private bgFar!: Phaser.GameObjects.TileSprite
-  private bgNear!: Phaser.GameObjects.TileSprite
+  private background!: ParallaxBackground
   private dust!: Phaser.GameObjects.Particles.ParticleEmitter
   private burst!: Phaser.GameObjects.Particles.ParticleEmitter
   private overlay!: Phaser.GameObjects.Container
@@ -149,7 +152,6 @@ export class GameScene extends Phaser.Scene {
     this.enemies = null
     this.activatedCheckpoints.clear()
 
-    this.createBackground()
     this.createParticles()
     this.createInput()
     this.createOverlay()
@@ -160,6 +162,8 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.createCampaign()
     }
+
+    this.createBackground()
 
     const camera = this.cameras.main
     camera.startFollow(this.player, true, 0.16, 0.14)
@@ -180,7 +184,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
-    this.updateBackground()
+    this.updateBackground(delta)
 
     if (this.keys) {
       if (Phaser.Input.Keyboard.JustDown(this.keys.mute)) {
@@ -515,13 +519,13 @@ export class GameScene extends Phaser.Scene {
     _player,
     orbObject,
   ) => {
-    const orb = orbObject as unknown as Phaser.Physics.Arcade.Image
-    if (!orb.active) return
+    const orb = orbObject as unknown as Orb
+    if (!orb.active || orb.collected) return
 
     this.burst.explode(8, orb.x, orb.y)
     audio.orb(this.hud.orbs)
-    orb.destroy()
     this.hud.orbs += 1
+    orb.collect()
 
     if (this.mode === 'campaign') this.bumpChain()
   }
@@ -530,13 +534,13 @@ export class GameScene extends Phaser.Scene {
     _player,
     coreObject,
   ) => {
-    const core = coreObject as unknown as Phaser.Physics.Arcade.Image
-    if (!core.active) return
+    const core = coreObject as unknown as Core
+    if (!core.active || core.collected) return
 
     this.burst.explode(16, core.x, core.y)
     audio.core()
-    core.destroy()
     this.hud.cores += 1
+    core.collect()
     this.bumpChain()
   }
 
@@ -782,26 +786,16 @@ export class GameScene extends Phaser.Scene {
   // --- Escenario y FX ------------------------------------------------------
 
   private createBackground(): void {
-    this.bgFar = this.add
-      .tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg-far')
-      .setOrigin(0)
-      .setScrollFactor(0)
-      .setDepth(-20)
-
-    this.bgNear = this.add
-      .tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg-near')
-      .setOrigin(0)
-      .setScrollFactor(0)
-      .setDepth(-10)
-      .setAlpha(0.82)
+    const definition = getBackgroundDefinition(
+      this.definition?.backgroundId ?? DEFAULT_BACKGROUND_ID,
+    )
+    this.background = new ParallaxBackground(this, definition, { nearAlpha: 0.82 })
   }
 
-  private updateBackground(): void {
+  private updateBackground(delta: number): void {
     const camera = this.cameras.main
-    this.bgFar.tilePositionX = camera.scrollX * 0.12
-    this.bgFar.tilePositionY = camera.scrollY * 0.05
-    this.bgNear.tilePositionX = camera.scrollX * 0.32
-    this.bgNear.tilePositionY = camera.scrollY * 0.12
+    this.background.advanceAmbient(delta)
+    this.background.setScroll(camera.scrollX, camera.scrollY)
   }
 
   private createParticles(): void {

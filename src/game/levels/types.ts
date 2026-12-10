@@ -50,6 +50,7 @@ export interface LevelDefinition {
   id: string
   district: number
   districtName: string
+  backgroundId: string
   name: string
   tagline: string
   seed: number

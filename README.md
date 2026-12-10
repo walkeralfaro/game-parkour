@@ -142,6 +142,9 @@ Vertical slice del Distrito 1 completo:
 - Barredor pisoteable y Dron Vigía con láser telegrafiado.
 - HUD de campaña, menú, selección de nivel y pausa.
 - Carrera libre conservada.
+- Animaciones pulidas: idle con respiración y parpadeo, fragmentos y núcleos con
+  pulso y captura animada, y fondo nocturno ambientado (destellos, halo, balizas y
+  lluvia) definido por escenario e independiente de la escena.
 
 Pendiente para siguientes iteraciones: Distritos 2–5, jefe EL VIGÍA, Impulso
 aéreo jugable, torretas, minas y peligros avanzados.

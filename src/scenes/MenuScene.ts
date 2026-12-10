@@ -1,15 +1,16 @@
 import Phaser from 'phaser'
 import { audio } from '../game/audio'
+import { DEFAULT_BACKGROUND_ID, getBackgroundDefinition } from '../game/backgrounds'
 import { GAME_HEIGHT, GAME_WIDTH } from '../game/config'
 import { getContinueLevelId, getLevel } from '../game/levels'
 import { getEndlessRecord, hasAirDash, loadSave } from '../game/save'
+import { ParallaxBackground } from '../systems/ParallaxBackground'
 import { addTextButton, UI_FONT } from '../game/ui'
 import type { GameSceneData } from './GameScene'
 
 export class MenuScene extends Phaser.Scene {
   private started = false
-  private bgFar!: Phaser.GameObjects.TileSprite
-  private bgNear!: Phaser.GameObjects.TileSprite
+  private background!: ParallaxBackground
 
   constructor() {
     super('MenuScene')
@@ -20,16 +21,11 @@ export class MenuScene extends Phaser.Scene {
     this.started = false
     this.cameras.main.fadeIn(350, 5, 7, 13)
 
-    this.bgFar = this.add
-      .tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg-far')
-      .setOrigin(0)
-      .setDepth(-20)
-
-    this.bgNear = this.add
-      .tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg-near')
-      .setOrigin(0)
-      .setDepth(-10)
-      .setAlpha(0.8)
+    this.background = new ParallaxBackground(
+      this,
+      getBackgroundDefinition(DEFAULT_BACKGROUND_ID),
+      { nearAlpha: 0.8 },
+    )
 
     const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x05070d, 0.28).setOrigin(0)
 
@@ -161,8 +157,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.bgFar.tilePositionX += delta * 0.006
-    this.bgNear.tilePositionX += delta * 0.014
+    this.background.drift(delta, 0.006, 0.014)
+    this.background.advanceAmbient(delta)
   }
 
   private openLevelSelect(): void {

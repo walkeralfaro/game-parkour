@@ -1,76 +1,64 @@
 ---
 name: SDD Apply
-description: Ejecuta un plan aprobado de docs/<feature>/PLAN.md tarea por tarea, actualizando checkboxes, registro y estado; valida con typecheck/build y sin navegador.
+description: Ejecuta tasks.md tarea por tarea desde un plan.md aprobado, sin re-decidir diseño ni alcance; valida con build al cierre de grupo y sin navegador.
 ---
 
 # SDD Apply
 
+Principio: `plan.md` ya decidió, `tasks.md` ya ordenó. Esta skill solo ejecuta.
+
+- No reanalizar spec, arquitectura ni alternativas.
+- No releer el repo, el plan completo ni la spec en cada tarea.
+- Si algo contradice lo aprobado, parar: no se rediseña aquí.
+
 ## Cuándo usarla
 
-- Cuando exista `docs/<feature>/PLAN.md` con `status: approved`.
-- Cuando el usuario pida ejecutar, aplicar o continuar un plan ya aprobado.
-- Cuando haya que retomar un plan en `in-progress` o `blocked`.
+- `docs/<feature>/plan.md` en `approved`, `in-progress` o `blocked` (al retomar este último, el usuario debe haber resuelto el bloqueo en el plan) y su `tasks.md` existe.
+- El usuario pide ejecutar, aplicar o continuar ese trabajo.
 
-No la uses si el plan no está aprobado o si el usuario pide un cambio de alcance:
-en ese caso, primero hay que volver a `sdd-plan`.
+No si `plan.md` está `proposed`/`rejected` o si piden cambiar alcance: volver a `sdd-plan`.
 
-## Preflight
+## Preflight (una sola vez, barato)
 
-1. Leer `AGENTS.md`.
-2. Leer el plan completo y comprobar `status`.
-3. Si `status` no es `approved` ni `in-progress`, detenerse y pedir aprobación.
-4. Leer `GDD.md`, `README.md` y el código de los módulos afectados.
-5. Verificar que las tareas pendientes no contradicen reglas del proyecto.
-6. Si hay un bloqueo o una decisión abierta, detenerse antes de tocar código.
+1. Localizar la feature: la indicada por el usuario o el único `plan.md` con `status: approved|in-progress|blocked` (buscar solo en frontmatter).
+2. Leer frontmatter de `plan.md` y `tasks.md`: comprobar que `spec_version`, `tasks_version` y `plan_version` coinciden entre ambos. Si no coinciden, parar.
+3. Del plan, solo §2 (decisiones), §5 (verificación) y los títulos: es el mapa de la ejecución. No leer `spec.md` completa; un `REQ-*` concreto solo si un criterio resulta ambiguo.
+4. Pasar `plan.md` y `tasks.md` a `status: in-progress` y actualizar `updated` (una vez).
+5. Rigen las reglas de `AGENTS.md`: prohibido navegador/servidor/automatización; API solo en la versión instalada.
 
-## Flujo de ejecución
+## Bucle por tarea
 
-1. Cambiar `status` a `in-progress` y actualizar `updated`.
-2. Recorrer los grupos en orden, respetando dependencias.
-3. Para cada tarea:
-   - releer solo el contexto necesario;
-   - verificar la API de Phaser en `node_modules`;
-   - hacer el cambio mínimo y localizado;
-   - ejecutar la verificación acordada;
-   - marcar la tarea con `- [x]`;
-   - añadir una fila al registro de ejecución.
-4. No adelantar tareas de otros grupos si eso genera conflictos.
-5. Al terminar un grupo, ejecutar `npm run build` y revisar el diff.
-6. Al terminar todo, comprobar la definición de terminado y pasar `status` a `done`.
+Elegir siempre la primera tarea `- [ ]` cuyas dependencias ya estén `- [x]`. En orden, sin paralelizar ni reordenar.
 
-## TDD y verificación en este proyecto
+Para cada tarea, sin contexto extra:
 
-- Cada tarea ya trae su criterio de aceptación: ese criterio es el "test" mínimo.
-- Si existe lógica pura y un runner sin navegador, escribir primero el test y luego la
-  implementación. Hoy el proyecto no tiene runner de tests: no añadirlo sin aprobación.
-- La verificación estándar es `npm run build`, revisión de tipos y lectura cuidadosa.
-- Prohibido abrir navegador, servidor de desarrollo, WebDriver, Playwright, Puppeteer,
-  capturas o pruebas E2E.
-- Si una tarea no se puede verificar estáticamente, el plan debe decirlo antes de ejecutarla.
+1. Leer **solo** sus `Archivos:` (rangos o símbolos concretos, no archivos enteros si son grandes) y la sección de `plan.md` citada en su `Cambio:` (p. ej. §3.2), si la cita.
+2. Si el cambio usa una API ya citada en el plan, confirmar solo esa firma en `node_modules` (grep dirigido). No explorar alternativas ni cargar skills de Phaser salvo que la tarea lo diga.
+3. Aplicar el `Cambio:` literalmente, tocando solo sus `Archivos:`. Ajustar un import/tipo directo imprescindible para compilar está permitido y se anota en el registro; cualquier archivo, dependencia o decisión nueva no.
+4. Verificar el `Criterio:` de forma barata: leer el diff de la tarea y el grep puntual que pida. El `npm run build` completo se hace **al cerrar cada grupo** (y al final), no en cada tarea: «build limpio» se certifica en ese checkpoint.
+5. Si pasa: marcar `- [x]`, añadir una fila al registro (`fecha | tarea | hecho | nota ≤1 línea`) y seguir sin resumir la tarea al usuario.
+6. Si no pasa y el arreglo está dentro del `Cambio:`/`Archivos:`, corregirlo ahí y repetir solo esa verificación.
 
-## Actualización del plan
+## Bloqueos (parar, no decidir)
 
-- Mantener el plan como fuente de verdad del progreso.
-- `- [ ]` pendiente, `- [x]` hecho.
-- Añadir al registro: fecha, tarea, resultado y notas.
-- Si una tarea cambia de alcance, parar, volver a `sdd-plan`, subir `version` y pedir
-  aprobación de nuevo.
-- Si algo bloquea, poner `status: blocked` y documentar el bloqueo.
-- No borrar tareas ni reescribir el plan para que parezca terminado.
+Parar ante la primera de estas situaciones; no improvisar una solución:
 
-## Definition of Done
+- La API instalada contradice al plan, o el criterio es imposible tal como está escrito.
+- Hace falta un archivo/decisión no prevista, o el cambio exige tocar algo prohibido por `AGENTS.md` sin tarea explícita.
+- Las versiones plan/tasks no coinciden (preflight) o una dependencia está sin marcar.
 
-- Todas las tareas del plan están marcadas.
-- `npm run build` pasa.
-- No hay código muerto, logs ni cambios fuera de alcance.
-- `GDD.md` y `README.md` están actualizados si cambió el comportamiento.
-- El diff se revisó.
-- `status: done` y fecha de cierre en la metadata.
+Acción: dejar la tarea sin marcar, poner `plan.md` y `tasks.md` en `status: blocked` con `updated`, fila en el registro (`bloqueado | motivo en 1 línea`) y reportar solo: tarea, motivo y qué debe cambiar en `sdd-plan`. Al retomar, el bucle continúa desde la primera tarea pendiente.
+
+## Cierre
+
+1. Al terminar cada grupo: `npm run build` + `git diff --stat` y lectura del diff del grupo. Si falla, volver a la última tarea del grupo y corregir solo dentro de su alcance; si no es posible, bloqueo según arriba.
+2. Al terminar todas: ejecutar la lista **Cierre** de `tasks.md` tal cual (build final, diff sin restos/logs/código muerto, docs según `plan.md` §4).
+3. Pasar `plan.md` y `tasks.md` a `status: done` con `updated`. `spec.md` no se toca: queda como versión histórica aprobada.
+4. Informe final breve: feature, tareas completadas (n.º), resultado del build y, si aplica, el bloqueo. Nada de reexplicar el diseño.
 
 ## Reglas duras
 
-- No implementar nada que no esté en el plan aprobado.
-- No tocar movimiento, daño, checkpoints o guardado sin una tarea explícita.
-- No usar skills de Phaser salvo que la tarea lo exija; uno a la vez.
-- No eliminar ni sobrescribir trabajo ajeno sin investigarlo antes.
-- No cerrar una tarea "probándola" en un navegador. Nunca.
+- Nada que no esté en `tasks.md` + `plan.md` aprobado. Nada de rediseñar, reordenar ni «mejorar de paso».
+- No añadir dependencias, test runners ni skills salvo que una tarea lo nombre explícitamente.
+- No borrar tareas ni reescribir criterios para darlas por buenas; el registro dice la verdad.
+- Prohibido cerrar tareas «probándolas» en navegador. Nunca.

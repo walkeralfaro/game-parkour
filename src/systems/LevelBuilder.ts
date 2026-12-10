@@ -6,6 +6,8 @@ import type {
   HintTrigger,
   LevelDefinition,
 } from '../game/levels/types'
+import { Core } from '../objects/collectibles/Core'
+import { Orb } from '../objects/collectibles/Orb'
 
 const TILE = 16
 export const GROUND_Y = 232
@@ -274,8 +276,7 @@ export class LevelBuilder {
   }
 
   private placeCore(x: number, y: number): void {
-    const core = this.scene.physics.add.staticImage(x, y, 'core') as Phaser.Physics.Arcade.Image
-    core.setDepth(9)
+    const core = new Core(this.scene, x, y)
     this.cores.add(core)
     this.coreTotal += 1
   }
@@ -368,8 +369,7 @@ export class LevelBuilder {
   }
 
   private addOrb(x: number, y: number): void {
-    const orb = this.scene.physics.add.staticImage(x, y, 'orb') as Phaser.Physics.Arcade.Image
-    orb.setDepth(8)
+    const orb = new Orb(this.scene, x, y)
     this.orbs.add(orb)
     this.orbTotal += 1
   }
