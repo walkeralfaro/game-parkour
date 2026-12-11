@@ -36,6 +36,7 @@ export class ParallaxBackground {
           targets: sprite,
           alpha: { from: layer.pulseAlpha.from, to: layer.pulseAlpha.to },
           duration: layer.pulseAlpha.durationMs,
+          delay: layer.pulseAlpha.delayMs ?? 0,
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',

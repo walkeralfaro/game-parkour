@@ -279,7 +279,7 @@ elevado hacia la torre, de modo que avanzar hacia el centro también es ascender
 
 | Sección | Anillo / nombre | Tema | Mecánica dominante | Revelación |
 | --- | --- | --- | --- | --- |
-| 1 | **Exterior · Distrito Neón** | Azoteas, lluvia, carteles | Gaps, escaleras, drones | Robo de la Cápsula Semilla |
+| 1 | **Exterior · Distrito Neón** | Azoteas, carteles y nubes | Gaps, escaleras, drones | Robo de la Cápsula Semilla |
 | 2 | **Antenas · Azoteas Rotas** | Antenas, viento | Pilares, torretas, barredores | La señal otorgaba autonomía |
 | 3 | **Mercado Interno** | Neones cálidos, toldos, galerías | Plataformas móviles, persecución | Los fragmentos guardan voces |
 | 4 | **Planta de Datos** | Verde industrial, pistones | Láseres, minas, cintas | La señal se reescribe aquí |
@@ -451,18 +451,23 @@ nuevas combinaciones y *knobs*, no añadiendo controles permanentes nuevos.
 | Peligro | `#ff6b6b` |
 | HUD secundario | `#5c7ba8` |
 
-- Todo el pixel art se genera por código.
+- Todo el pixel art se genera por código, salvo la textura de nubes `bg-clouds`:
+  siluetas SVG translúcidas autoradas en `src/assets/bg-clouds.svg` y cargadas
+  por Phaser en `BootScene.preload`.
 - Jugador naranja para máxima legibilidad. CHISPA es un exo-bot corredor
   (cúpula-visera, núcleo cian, cuchillas en las piernas), no una figura humana.
   LATÓN conserva la silueta del traje espacial que encontró.
 - Enemigos en magenta/rojo; colectibles en ámbar/cian.
 - Idle del jugador con respiración sutil: la bufanda acompaña con retraso y parpadea
   de vez en cuando; no flota ni despega del suelo.
-- Parallax de ciudad en dos capas, luna, estrellas y ventanas iluminadas. El fondo es
-  un sistema independiente definido por escenario (cada nivel declara su
-  `backgroundId`): las estrellas destellan en contrafase, la luna tiene halo, las
-  antenas parpadean y cae lluvia fina sobre el Distrito 1, también en menú,
-  selección y resultados.
+- Parallax de ciudad en dos capas, luna menguante craterizada con halo de la misma
+  silueta, estrellas, tres diseños de nubes SVG translúcidas en deriva y ventanas
+  de departamentos: la mayoría fijas encendidas/apagadas y una minoría que se
+  enciende/apaga lentamente en tres fases. Algunos tejados tienen postes con luz
+  roja de aeronave que parpadea. El fondo es un sistema independiente definido
+  por escenario (cada nivel declara su `backgroundId`), también en menú,
+  selección y resultados. Las estrellas también destellan en contrafase; no hay
+  capas de lluvia ni niebla en `district1-night`.
 - En campaña completa, Spire debe crecer visualmente en el fondo al avanzar
   hacia los anillos internos. Cada tramo variará iluminación, meteorología y
   cartelería sin cambiar los colores funcionales de peligros y coleccionables.

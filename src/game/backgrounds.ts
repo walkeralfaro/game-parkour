@@ -1,4 +1,4 @@
-export type ParallaxLayerGroup = 'far' | 'near' | 'rain'
+export type ParallaxLayerGroup = 'far' | 'near'
 
 export interface ParallaxLayerDefinition {
   id: string
@@ -8,7 +8,7 @@ export interface ParallaxLayerDefinition {
   parallaxY: number
   depth: number
   alpha: number
-  pulseAlpha?: { from: number; to: number; durationMs: number }
+  pulseAlpha?: { from: number; to: number; durationMs: number; delayMs?: number }
   velocity?: { x: number; y: number }
 }
 
@@ -61,6 +61,16 @@ export const BACKGROUND_DEFINITIONS = {
         pulseAlpha: { from: 0.9, to: 0.35, durationMs: 1600 },
       },
       {
+        id: 'clouds',
+        texture: 'bg-clouds',
+        group: 'far',
+        parallaxX: 0.18,
+        parallaxY: 0.07,
+        depth: -18,
+        alpha: 0.55,
+        velocity: { x: 0.012, y: 0 },
+      },
+      {
         id: 'near',
         texture: 'bg-near',
         group: 'near',
@@ -70,34 +80,44 @@ export const BACKGROUND_DEFINITIONS = {
         alpha: 0.82,
       },
       {
-        id: 'beacons-a',
-        texture: 'bg-beacons-a',
+        id: 'windows-a',
+        texture: 'bg-windows-a',
         group: 'near',
         parallaxX: 0.32,
         parallaxY: 0.12,
         depth: -9,
-        alpha: 0.15,
-        pulseAlpha: { from: 0.15, to: 1, durationMs: 1800 },
+        alpha: 0.12,
+        pulseAlpha: { from: 0.12, to: 0.95, durationMs: 2600 },
       },
       {
-        id: 'beacons-b',
-        texture: 'bg-beacons-b',
+        id: 'windows-b',
+        texture: 'bg-windows-b',
         group: 'near',
         parallaxX: 0.32,
         parallaxY: 0.12,
         depth: -9,
-        alpha: 1,
-        pulseAlpha: { from: 1, to: 0.15, durationMs: 1800 },
+        alpha: 0.12,
+        pulseAlpha: { from: 0.12, to: 0.95, durationMs: 2600, delayMs: 900 },
       },
       {
-        id: 'rain',
-        texture: 'bg-rain',
-        group: 'rain',
-        parallaxX: 0.45,
-        parallaxY: 0.2,
-        depth: -5,
-        alpha: 0.35,
-        velocity: { x: 0.06, y: 0.28 },
+        id: 'windows-c',
+        texture: 'bg-windows-c',
+        group: 'near',
+        parallaxX: 0.32,
+        parallaxY: 0.12,
+        depth: -9,
+        alpha: 0.12,
+        pulseAlpha: { from: 0.12, to: 0.95, durationMs: 2600, delayMs: 1800 },
+      },
+      {
+        id: 'beacons',
+        texture: 'bg-beacons',
+        group: 'near',
+        parallaxX: 0.32,
+        parallaxY: 0.12,
+        depth: -8,
+        alpha: 0.12,
+        pulseAlpha: { from: 0.12, to: 1, durationMs: 900 },
       },
     ],
   },

@@ -376,6 +376,38 @@ function drawArrow(
   rect(ctx, cx - direction * 3, cy + 1, 2, 2, color)
 }
 
+function drawWaningMoon(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  color: string,
+  options: { punchShadow?: boolean; craters?: boolean } = {},
+): void {
+  pixelCircle(ctx, cx, cy, radius, color)
+
+  const shadowX = cx + Math.round(radius * 0.38)
+  const shadowY = cy + Math.round(-radius * 0.31)
+  const shadowRadius = radius - 2
+
+  if (options.punchShadow) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'destination-out'
+    pixelCircle(ctx, shadowX, shadowY, shadowRadius, color)
+    ctx.restore()
+  } else {
+    pixelCircle(ctx, shadowX, shadowY, shadowRadius, '#0b0f1a')
+  }
+
+  if (options.craters) {
+    rect(ctx, cx - 9, cy - 1, 3, 2, COLORS.moonShade)
+    rect(ctx, cx - 6, cy + 6, 3, 2, COLORS.moonShade)
+    rect(ctx, cx - 2, cy + 11, 3, 2, COLORS.moonShade)
+    rect(ctx, cx - 8, cy - 7, 2, 2, COLORS.moonShade)
+    rect(ctx, cx - 4, cy - 12, 2, 2, COLORS.moonShade)
+  }
+}
+
 function makeBackgrounds(scene: Phaser.Scene): void {
   const rand = seededRandom(2024)
 
@@ -388,11 +420,8 @@ function makeBackgrounds(scene: Phaser.Scene): void {
       rect(ctx, x, y, big ? 2 : 1, big ? 2 : 1, big ? COLORS.star : COLORS.starDim)
     }
 
-    // Luna
-    pixelCircle(ctx, 398, 48, 13, COLORS.moon)
-    pixelCircle(ctx, 403, 44, 11, '#0b0f1a')
-    rect(ctx, 388, 52, 3, 2, COLORS.moonShade)
-    rect(ctx, 394, 58, 2, 2, COLORS.moonShade)
+    // Luna menguante con cráteres
+    drawWaningMoon(ctx, 398, 48, 13, COLORS.moon, { craters: true })
 
     // Montañas lejanas (periodo 480 para que el tile sea continuo)
     for (let x = 0; x < GAME_WIDTH; x += 1) {
@@ -415,6 +444,7 @@ function makeBackgrounds(scene: Phaser.Scene): void {
   })
 
   const beaconTips: Array<{ x: number; y: number }> = []
+  const litWindows: Array<{ x: number; y: number; color: string; group: number }> = []
 
   makeTexture(scene, 'bg-near', GAME_WIDTH, GAME_HEIGHT, (ctx) => {
     const randCity = seededRandom(7777)
@@ -432,17 +462,31 @@ function makeBackgrounds(scene: Phaser.Scene): void {
         for (let wx = bx + 5; wx < bx + width - 5; wx += 7) {
           if (randCity() > 0.45) {
             const color = randCity() > 0.75 ? COLORS.windowWarm : COLORS.windowCyan
-            rect(ctx, wx, wy, 3, 3, color)
+            const windowIndex = litWindows.length
+            const hash = (windowIndex * 37 + 11) % 100
+            const group = hash >= 72 ? Math.floor((hash - 72) / 10) : -1
+            litWindows.push({ x: wx, y: wy, color, group })
+            const baseColor =
+              group >= 0
+                ? color === COLORS.windowWarm
+                  ? '#4d3517'
+                  : '#153d4d'
+                : hash < 55
+                  ? color
+                  : '#0d1526'
+            rect(ctx, wx, wy, 3, 3, baseColor)
           }
         }
       }
 
-      // Antena
-      if (randCity() > 0.7) {
-        const tipX = bx + Math.floor(width / 2)
-        rect(ctx, tipX, top - 10, 1, 10, COLORS.cityLight)
-        rect(ctx, tipX - 1, top - 10, 3, 1, COLORS.windowCyan)
-        beaconTips.push({ x: tipX, y: top - 10 })
+      // Poste de techo con luz roja de aeronave
+      if (randCity() > 0.65) {
+        const postX = bx + Math.floor(width / 2)
+        const postTop = top - 14
+        rect(ctx, postX, postTop, 2, 14, COLORS.cityLight)
+        rect(ctx, postX - 2, postTop + 3, 6, 1, COLORS.cityLight)
+        rect(ctx, postX - 1, top - 1, 4, 2, COLORS.cityDark)
+        beaconTips.push({ x: postX + 1, y: postTop })
       }
     }
 
@@ -460,6 +504,25 @@ function makeBackgrounds(scene: Phaser.Scene): void {
     rect(ctx, GAME_WIDTH - 8, GAME_HEIGHT - wrapHeight, 8, wrapHeight, COLORS.city)
   })
 
+  const makeWindows = (key: string, group: number): void => {
+    makeTexture(scene, key, GAME_WIDTH, GAME_HEIGHT, (ctx) => {
+      for (const window of litWindows) {
+        if (window.group !== group) continue
+        const haloColor =
+          window.color === COLORS.windowWarm
+            ? 'rgba(255, 212, 121, 0.22)'
+            : 'rgba(125, 249, 255, 0.22)'
+        for (const offsetX of [-GAME_WIDTH, 0, GAME_WIDTH]) {
+          rect(ctx, window.x + offsetX - 1, window.y - 1, 5, 5, haloColor)
+          rect(ctx, window.x + offsetX, window.y, 3, 3, window.color)
+        }
+      }
+    })
+  }
+  makeWindows('bg-windows-a', 0)
+  makeWindows('bg-windows-b', 1)
+  makeWindows('bg-windows-c', 2)
+
   const makeStars = (key: string, seed: number): void => {
     const starRand = seededRandom(seed)
     makeTexture(scene, key, GAME_WIDTH, GAME_HEIGHT, (ctx) => {
@@ -475,38 +538,18 @@ function makeBackgrounds(scene: Phaser.Scene): void {
   makeStars('bg-stars-b', 20242)
 
   makeTexture(scene, 'bg-halo', GAME_WIDTH, GAME_HEIGHT, (ctx) => {
-    pixelCircle(ctx, 398, 48, 19, COLORS.moon)
+    drawWaningMoon(ctx, 398, 48, 19, COLORS.moon, { punchShadow: true })
   })
 
-  const makeBeacons = (key: string, parity: number): void => {
-    makeTexture(scene, key, GAME_WIDTH, GAME_HEIGHT, (ctx) => {
-      beaconTips.forEach((tip, index) => {
-        if (index % 2 !== parity) return
-        for (const offset of [-GAME_WIDTH, 0, GAME_WIDTH]) {
-          rect(ctx, tip.x + offset - 1, tip.y, 3, 1, '#ff6b6b')
-        }
-      })
-    })
-  }
-  makeBeacons('bg-beacons-a', 0)
-  makeBeacons('bg-beacons-b', 1)
-
-  makeTexture(scene, 'bg-rain', GAME_WIDTH, GAME_HEIGHT, (ctx) => {
-    const rainRand = seededRandom(31415)
-    const drawDrop = (x: number, y: number): void => {
-      rect(ctx, x, y, 1, 3, 'rgba(125, 249, 255, 0.55)')
-      rect(ctx, x + 1, y + 3, 1, 2, 'rgba(125, 249, 255, 0.55)')
-    }
-    for (let i = 0; i < 70; i += 1) {
-      const x = Math.floor(rainRand() * GAME_WIDTH)
-      const y = Math.floor(rainRand() * GAME_HEIGHT)
-      for (const offsetX of [-GAME_WIDTH, 0, GAME_WIDTH]) {
-        for (const offsetY of [-GAME_HEIGHT, 0, GAME_HEIGHT]) {
-          drawDrop(x + offsetX, y + offsetY)
-        }
+  makeTexture(scene, 'bg-beacons', GAME_WIDTH, GAME_HEIGHT, (ctx) => {
+    for (const tip of beaconTips) {
+      for (const offset of [-GAME_WIDTH, 0, GAME_WIDTH]) {
+        rect(ctx, tip.x + offset - 2, tip.y - 1, 5, 5, 'rgba(255, 77, 77, 0.28)')
+        rect(ctx, tip.x + offset - 1, tip.y, 3, 3, '#ff4d4d')
       }
     }
   })
+
 }
 
 export function createTextures(scene: Phaser.Scene): void {

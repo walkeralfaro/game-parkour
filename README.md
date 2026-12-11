@@ -164,8 +164,11 @@ Vertical slice del Distrito 1 completo:
 - HUD de campaña, menú, selección de nivel y pausa.
 - Carrera libre conservada.
 - Animaciones pulidas: idle con respiración y parpadeo, fragmentos y núcleos con
-  pulso y captura animada, y fondo nocturno ambientado (destellos, halo, balizas y
-  lluvia) definido por escenario e independiente de la escena.
+  pulso y captura animada, y fondo nocturno ambientado (luna menguante con
+  cráteres y halo, estrellas, tres diseños de nubes SVG translúcidas, ventanas
+  que se encienden/apagan sutilmente y postes de techo con luz roja) definido
+  por escenario e independiente de la escena. Sin capas de
+  lluvia ni niebla.
 - Segundo personaje jugable: el astronauta (sin doble salto), con jetpack de
   pulsación mantenida, partículas de chorro y barra de combustible; se elige en el
   menú (botón PERSONAJE o tecla `C`) y la elección se guarda.
