@@ -105,8 +105,29 @@ export const BACKGROUND_DEFINITIONS = {
 
 export type BackgroundId = keyof typeof BACKGROUND_DEFINITIONS
 
+export type BackgroundPresentation = 'game' | 'menu' | 'select' | 'results'
+
+const NEAR_LAYER_ALPHA: Record<BackgroundPresentation, number | null> = {
+  game: null,
+  menu: 0.8,
+  select: 0.72,
+  results: 0.66,
+}
+
 export const DEFAULT_BACKGROUND_ID: BackgroundId = 'district1-night'
 
-export function getBackgroundDefinition(id: BackgroundId): ParallaxBackgroundDefinition {
-  return BACKGROUND_DEFINITIONS[id]
+export function getBackgroundDefinition(
+  id: BackgroundId,
+  presentation: BackgroundPresentation = 'game',
+): ParallaxBackgroundDefinition {
+  const definition = BACKGROUND_DEFINITIONS[id]
+  const nearAlpha = NEAR_LAYER_ALPHA[presentation]
+  if (nearAlpha === null) return definition
+
+  return {
+    ...definition,
+    layers: definition.layers.map((layer) =>
+      layer.id === 'near' ? { ...layer, alpha: nearAlpha } : layer,
+    ),
+  }
 }

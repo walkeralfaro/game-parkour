@@ -5,10 +5,6 @@ import type {
   ParallaxLayerDefinition,
 } from '../game/backgrounds'
 
-interface ParallaxBackgroundOptions {
-  nearAlpha?: number
-}
-
 interface LayerRuntime {
   definition: ParallaxLayerDefinition
   sprite: Phaser.GameObjects.TileSprite
@@ -23,14 +19,9 @@ export class ParallaxBackground {
   private farOffset = 0
   private nearOffset = 0
 
-  constructor(
-    scene: Phaser.Scene,
-    definition: ParallaxBackgroundDefinition,
-    options: ParallaxBackgroundOptions = {},
-  ) {
+  constructor(scene: Phaser.Scene, definition: ParallaxBackgroundDefinition) {
     for (const layer of definition.layers) {
-      const alpha =
-        layer.id === 'near' && options.nearAlpha !== undefined ? options.nearAlpha : layer.alpha
+      const alpha = layer.alpha
       const sprite = scene.add
         .tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, layer.texture)
         .setOrigin(0)

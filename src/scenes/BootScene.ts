@@ -1,7 +1,6 @@
 import Phaser from 'phaser'
 import { createTextures } from '../game/textures'
-import { registerRunnerAnimations } from '../objects/players/Player'
-import { registerAstronautAnimations } from '../objects/players/AstronautPlayer'
+import { registerCharacterAnimations } from '../objects/players/characterRegistry'
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -10,8 +9,7 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     createTextures(this)
-    registerRunnerAnimations(this.anims)
-    registerAstronautAnimations(this.anims)
+    registerCharacterAnimations(this.anims)
 
     this.scene.start('MenuScene')
   }

@@ -11,6 +11,7 @@ import {
   setSelectedCharacterId,
 } from '../game/save'
 import type { PlayableCharacterId } from '../game/save'
+import { getCharacterDefinition, nextCharacterId } from '../objects/players/characterRegistry'
 import { ParallaxBackground } from '../systems/ParallaxBackground'
 import { addTextButton, UI_FONT } from '../game/ui'
 import type { GameSceneData } from './GameScene'
@@ -33,8 +34,7 @@ export class MenuScene extends Phaser.Scene {
 
     this.background = new ParallaxBackground(
       this,
-      getBackgroundDefinition(DEFAULT_BACKGROUND_ID),
-      { nearAlpha: 0.8 },
+      getBackgroundDefinition(DEFAULT_BACKGROUND_ID, 'menu'),
     )
 
     const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x05070d, 0.28).setOrigin(0)
@@ -67,7 +67,7 @@ export class MenuScene extends Phaser.Scene {
       .image(
         GAME_WIDTH / 2,
         136,
-        this.characterId === 'astronaut' ? 'astro-run-0' : 'player-run-0',
+        getCharacterDefinition(this.characterId).menuTexture,
       )
       .setScale(2.6)
       .setDepth(10)
@@ -123,7 +123,7 @@ export class MenuScene extends Phaser.Scene {
       this,
       GAME_WIDTH / 2,
       226,
-      this.characterId === 'astronaut' ? 'PERSONAJE: ASTRONAUTA' : 'PERSONAJE: RUNNER',
+      `PERSONAJE: ${getCharacterDefinition(this.characterId).displayName}`,
       () => this.toggleCharacter(),
       { size: 9, color: '#cfe8ff' },
     )
@@ -194,12 +194,11 @@ export class MenuScene extends Phaser.Scene {
 
   private toggleCharacter(): void {
     if (this.started) return
-    this.characterId = this.characterId === 'astronaut' ? 'runner' : 'astronaut'
+    this.characterId = nextCharacterId(this.characterId)
     setSelectedCharacterId(this.characterId)
-    this.characterButton?.setText(
-      this.characterId === 'astronaut' ? 'PERSONAJE: ASTRONAUTA' : 'PERSONAJE: RUNNER',
-    )
-    this.menuRunner?.setTexture(this.characterId === 'astronaut' ? 'astro-run-0' : 'player-run-0')
+    const definition = getCharacterDefinition(this.characterId)
+    this.characterButton?.setText(`PERSONAJE: ${definition.displayName}`)
+    this.menuRunner?.setTexture(definition.menuTexture)
     audio.resume()
     audio.select()
   }

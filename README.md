@@ -94,7 +94,10 @@ src/
     textures.ts               Pixel art procedural
     audio.ts                  Música y SFX con Web Audio
     save.ts                   Persistencia y migración
-    hints.ts                  Textos e iconos de las leyendas contextuales
+    hints.ts                  Textos, iconos y proveedor de leyendas contextuales
+    backgrounds.ts            Definiciones de fondo parallax por escenario
+    hud.ts                    Vista de solo lectura y comandos del HUD
+    fxEvents.ts               Catálogo tipado de eventos de efectos
     levels/
       types.ts                Tipos de niveles, beats y layouts fijos
       district1.ts            Los 4 niveles del Distrito 1
@@ -103,6 +106,10 @@ src/
     players/
       Player.ts               Runner: movimiento parkour y animaciones
       AstronautPlayer.ts      Astronauta: jetpack y animaciones
+      characterRegistry.ts    Registro de personajes jugables
+    level/
+      MemoryBeacon.ts         Baliza de memoria independiente
+      ExitGate.ts             Puerta de salida independiente
     collectibles/
       Collectible.ts          Base: pulso y captura animada
       Orb.ts                  Fragmento
@@ -111,7 +118,12 @@ src/
       Enemy.ts                Clase base
       Sweeper.ts              Barredor
       SentryDrone.ts          Dron Vigía / perseguidor
+      enemyFactory.ts         Creación de enemigos desde spawn
   systems/
+    LevelBuildContext.ts      Contexto común de construcción de nivel
+    PlatformFactory.ts        Suelo, plataforma y pared compartidos
+    ChunkLibrary.ts           Biblioteca única de chunks procedurales
+    InputProvider.ts          Entrada de teclado, táctil y gamepad
     LevelBuilder.ts           Niveles de campaña por beats o layout fijo
     LevelGenerator.ts         Generación infinita sembrada (Carrera libre y laboratorio)
     ParallaxBackground.ts     Fondo parallax desde una definición por escenario

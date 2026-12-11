@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { FX_EVENT } from '../../game/fxEvents'
 import { Player } from './Player'
 import type { PlayerInput } from './Player'
 
@@ -54,6 +55,10 @@ export class AstronautPlayer extends Player {
     this.setTexture('astro-idle')
   }
 
+  override getSpecialMeter(): number | null {
+    return this.jetpackFuel
+  }
+
   override revive(x: number, y: number): void {
     super.revive(x, y)
     this.jetpackFuel = 1
@@ -99,7 +104,7 @@ export class AstronautPlayer extends Player {
     if (!this.jetpackActive) return
 
     if (!wasActive) {
-      this.scene.events.emit('fx-jetpack-start', this.x, this.y + 10)
+      this.scene.events.emit(FX_EVENT.jetpackStart, this.x, this.y + 10)
     }
 
     this.jetpackFuel = Math.max(
@@ -111,7 +116,7 @@ export class AstronautPlayer extends Player {
       AstronautPlayer.THRUST_VELOCITY,
       3200 * dt,
     )
-    this.scene.events.emit('fx-jetpack', this.x - facing * 5, this.y + 9)
+    this.scene.events.emit(FX_EVENT.jetpack, this.x - facing * 5, this.y + 9)
 
     if (this.jetpackFuel <= 0) {
       this.jetpackActive = false

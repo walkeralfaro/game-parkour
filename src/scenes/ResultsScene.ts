@@ -45,8 +45,7 @@ export class ResultsScene extends Phaser.Scene {
 
     this.background = new ParallaxBackground(
       this,
-      getBackgroundDefinition(DEFAULT_BACKGROUND_ID),
-      { nearAlpha: 0.66 },
+      getBackgroundDefinition(DEFAULT_BACKGROUND_ID, 'results'),
     )
 
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x05070d, 0.5).setOrigin(0)

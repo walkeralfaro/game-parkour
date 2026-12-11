@@ -30,8 +30,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.background = new ParallaxBackground(
       this,
-      getBackgroundDefinition(DEFAULT_BACKGROUND_ID),
-      { nearAlpha: 0.72 },
+      getBackgroundDefinition(DEFAULT_BACKGROUND_ID, 'select'),
     )
 
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x05070d, 0.42).setOrigin(0)

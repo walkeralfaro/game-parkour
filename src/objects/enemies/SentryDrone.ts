@@ -1,14 +1,14 @@
 import Phaser from 'phaser'
 import { audio } from '../../game/audio'
-import type { EnemyMode } from '../../game/levels/types'
+import type { EnemyMode, EnemySpawnParams } from '../../game/levels/types'
 import type { Player } from '../players/Player'
 import { Enemy } from './Enemy'
 
 type SentryState = 'idle' | 'charge' | 'fire' | 'cool'
 
 export class SentryDrone extends Enemy {
-  private readonly mode: EnemyMode
-  private readonly range = 150
+  private readonly range: number
+  private readonly speed: number
   private readonly telegraph: Phaser.GameObjects.Rectangle
   private readonly beam: Phaser.GameObjects.Rectangle
 
@@ -17,10 +17,17 @@ export class SentryDrone extends Enemy {
   private facing = -1
   private beamActive = false
 
-  constructor(scene: Phaser.Scene, x: number, y: number, mode: EnemyMode = 'patrol') {
-    super(scene, x, y, 'sentry', 'sentry')
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    mode: EnemyMode = 'patrol',
+    config: EnemySpawnParams = {},
+  ) {
+    super(scene, x, y, 'sentry', 'sentry', mode)
+    this.range = config.range ?? 150
+    this.speed = config.speed ?? 92
 
-    this.mode = mode
     this.body.setSize(16, 10)
     this.body.setOffset(1, 2)
 
@@ -38,7 +45,7 @@ export class SentryDrone extends Enemy {
 
     if (this.mode === 'chase') {
       this.setTint(0xff9f1c)
-      this.body.setVelocityX(92)
+      this.body.setVelocityX(this.speed)
     }
 
     this.attackStateUntil = scene.time.now + 900
@@ -48,7 +55,7 @@ export class SentryDrone extends Enemy {
     this.t += delta
 
     if (this.mode === 'chase') {
-      this.setVelocityX(92)
+      this.setVelocityX(this.speed)
       this.y = this.baseY + Math.sin(this.t / 240) * 5
       this.setFlipX(true)
       return
@@ -94,11 +101,11 @@ export class SentryDrone extends Enemy {
     }
   }
 
-  isBeamActive(): boolean {
-    return this.beamActive
+  override getHazardBounds(): Phaser.Geom.Rectangle | null {
+    return this.beamActive ? this.getBeamBounds() : null
   }
 
-  getBeamBounds(): Phaser.Geom.Rectangle {
+  private getBeamBounds(): Phaser.Geom.Rectangle {
     return this.beam.getBounds()
   }
 
@@ -113,7 +120,7 @@ export class SentryDrone extends Enemy {
     this.clearTint()
     if (this.mode === 'chase') {
       this.setTint(0xff9f1c)
-      this.body.setVelocityX(92)
+      this.body.setVelocityX(this.speed)
     }
   }
 

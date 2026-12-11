@@ -3,45 +3,32 @@ import { audio } from '../game/audio'
 import { DEFAULT_BACKGROUND_ID, getBackgroundDefinition } from '../game/backgrounds'
 import { GAME_HEIGHT, GAME_WIDTH } from '../game/config'
 import { getContinueLevelId, getLevel, getNextLevelId } from '../game/levels'
-import type { HintId, HintTrigger, LevelDefinition } from '../game/levels/types'
+import type { HintId, LevelDefinition } from '../game/levels/types'
 import { getEndlessRecord, getSelectedCharacterId, hasAirDash, recordLevelResult, saveAirDashUnlocked, setEndlessRecord } from '../game/save'
 import type { LevelResult, Rank } from '../game/save'
 import { DEFAULT_GRAVITY_Y, MAX_GRAVITY_Y, MIN_GRAVITY_Y } from '../game/gravity'
+import type { HudController, HudView } from '../game/hud'
+import { FX_EVENT } from '../game/fxEvents'
+import { findActiveHint } from '../game/hints'
 import { testSettings } from '../game/testSettings'
 import type { DisplayZoom } from '../game/testSettings'
 import type { Enemy } from '../objects/enemies/Enemy'
 import type { Core } from '../objects/collectibles/Core'
 import type { Orb } from '../objects/collectibles/Orb'
-import { SentryDrone } from '../objects/enemies/SentryDrone'
-import { Sweeper } from '../objects/enemies/Sweeper'
+import { ExitGate, EXIT_GATE_REACHED } from '../objects/level/ExitGate'
+import { MemoryBeacon, MEMORY_BEACON_ACTIVATED } from '../objects/level/MemoryBeacon'
 import { createEnemy } from '../objects/enemies/enemyFactory'
 import { Player } from '../objects/players/Player'
-import { AstronautPlayer } from '../objects/players/AstronautPlayer'
-import type { PlayerInput } from '../objects/players/Player'
+import { createCharacter } from '../objects/players/characterRegistry'
 import { GROUND_Y, LevelBuilder } from '../systems/LevelBuilder'
 import type { BuiltLevel } from '../systems/LevelBuilder'
 import { LevelGenerator } from '../systems/LevelGenerator'
+import { InputProvider } from '../systems/InputProvider'
 import { ParallaxBackground } from '../systems/ParallaxBackground'
 
 const START_X = 60
 
-interface GameKeys {
-  left: Phaser.Input.Keyboard.Key
-  right: Phaser.Input.Keyboard.Key
-  jump: Phaser.Input.Keyboard.Key
-  jumpW: Phaser.Input.Keyboard.Key
-  jumpUp: Phaser.Input.Keyboard.Key
-  leftArrow: Phaser.Input.Keyboard.Key
-  rightArrow: Phaser.Input.Keyboard.Key
-  restart: Phaser.Input.Keyboard.Key
-  test: Phaser.Input.Keyboard.Key
-  mute: Phaser.Input.Keyboard.Key
-  pause: Phaser.Input.Keyboard.Key
-  escape: Phaser.Input.Keyboard.Key
-  dash: Phaser.Input.Keyboard.Key
-}
-
-export interface HudData {
+interface HudData {
   mode: 'campaign' | 'endless'
   levelId: string
   levelName: string
@@ -62,7 +49,7 @@ export interface HudData {
   hint: HintId | null
   hintX: number
   hintY: number
-  jetpackFuel: number | null
+  specialMeter: number | null
   testMode: boolean
 }
 
@@ -71,7 +58,7 @@ export interface GameSceneData {
   levelId?: string
 }
 
-export class GameScene extends Phaser.Scene {
+export class GameScene extends Phaser.Scene implements HudController {
   player!: Player
   hud!: HudData
   levelData: GameSceneData = { mode: 'campaign' }
@@ -81,11 +68,9 @@ export class GameScene extends Phaser.Scene {
   private built: BuiltLevel | null = null
   private generator: LevelGenerator | null = null
   private enemies: Phaser.GameObjects.Group | null = null
-  private chaser: SentryDrone | null = null
   private respawnPoint = { x: START_X, y: GROUND_Y - 10 }
-  private readonly activatedCheckpoints = new Set<Phaser.Physics.Arcade.Image>()
 
-  private keys: GameKeys | null = null
+  private inputProvider!: InputProvider
   private background!: ParallaxBackground
   private dust!: Phaser.GameObjects.Particles.ParticleEmitter
   private burst!: Phaser.GameObjects.Particles.ParticleEmitter
@@ -108,14 +93,6 @@ export class GameScene extends Phaser.Scene {
   private respawning = false
   private canRestartAt = 0
   private restartQueued = false
-
-  private touchLeft = false
-  private touchRight = false
-  private touchJumpHeld = false
-  private jumpQueued = false
-  private prevPadA = false
-  private prevPadX = false
-  private prevPadStart = false
 
   constructor() {
     super('GameScene')
@@ -140,24 +117,15 @@ export class GameScene extends Phaser.Scene {
     this.completed = false
     this.respawning = false
     this.restartQueued = false
-    this.touchLeft = false
-    this.touchRight = false
-    this.touchJumpHeld = false
-    this.jumpQueued = false
-    this.prevPadA = false
-    this.prevPadX = false
-    this.prevPadStart = false
     this.maxX = START_X
     this.deaths = 0
     this.elapsedMs = 0
     this.chainExpiresAt = 0
     this.maxChain = 1
-    this.chaser = null
     this.definition = null
     this.built = null
     this.generator = null
     this.enemies = null
-    this.activatedCheckpoints.clear()
 
     this.physics.world.gravity.y =
       this.mode === 'test' ? testSettings.gravityY : DEFAULT_GRAVITY_Y
@@ -200,9 +168,8 @@ export class GameScene extends Phaser.Scene {
 
     if (
       this.mode === 'test' &&
-      this.keys &&
-      (Phaser.Input.Keyboard.JustDown(this.keys.test) ||
-        (this.testMenuOpen && Phaser.Input.Keyboard.JustDown(this.keys.escape)))
+      (this.inputProvider.wasTestPressed() ||
+        (this.testMenuOpen && this.inputProvider.wasEscapePressed()))
     ) {
       this.toggleTestMenu()
       return
@@ -210,23 +177,14 @@ export class GameScene extends Phaser.Scene {
 
     if (this.testMenuOpen) return
 
-    if (this.keys) {
-      if (Phaser.Input.Keyboard.JustDown(this.keys.mute)) {
-        this.toggleMute()
-      }
-      if (
-        Phaser.Input.Keyboard.JustDown(this.keys.pause) ||
-        Phaser.Input.Keyboard.JustDown(this.keys.escape)
-      ) {
-        this.togglePause()
-      }
+    if (this.inputProvider.wasMutePressed()) {
+      this.toggleMute()
     }
-
-    const padStart = this.input.gamepad?.pad1?.buttons[9]?.pressed ?? false
-    if (padStart && !this.prevPadStart) {
+    const pausePressed = this.inputProvider.wasPausePressed()
+    const startPressed = this.inputProvider.wasStartPressed()
+    if (pausePressed || startPressed) {
       this.togglePause()
     }
-    this.prevPadStart = padStart
 
     if (this.paused) return
 
@@ -239,11 +197,18 @@ export class GameScene extends Phaser.Scene {
 
   // --- Modos ---------------------------------------------------------------
 
+  getHudView(): HudView {
+    return this.hud
+  }
+
+  getGameCamera(): Phaser.Cameras.Scene2D.Camera {
+    return this.cameras.main
+  }
+
   private createPlayer(x: number, y: number): Player {
     const characterId =
       this.mode === 'test' ? testSettings.characterId : getSelectedCharacterId()
-    const player =
-      characterId === 'astronaut' ? new AstronautPlayer(this, x, y) : new Player(this, x, y)
+    const player = createCharacter(characterId, this, x, y)
     player.setAirDashUnlocked(hasAirDash())
     return player
   }
@@ -279,9 +244,14 @@ export class GameScene extends Phaser.Scene {
       hint: null,
       hintX: 0,
       hintY: 0,
-      jetpackFuel: this.player.jetpackFuel,
+      specialMeter: this.player.getSpecialMeter(),
       testMode: false,
     }
+
+    this.events.off(MEMORY_BEACON_ACTIVATED, this.onMemoryBeaconActivated)
+    this.events.on(MEMORY_BEACON_ACTIVATED, this.onMemoryBeaconActivated)
+    this.events.off(EXIT_GATE_REACHED, this.onExitGateReached)
+    this.events.on(EXIT_GATE_REACHED, this.onExitGateReached)
 
     this.enemies = this.add.group()
     this.spawnEnemies(built)
@@ -326,7 +296,7 @@ export class GameScene extends Phaser.Scene {
       hint: null,
       hintX: 0,
       hintY: 0,
-      jetpackFuel: this.player.jetpackFuel,
+      specialMeter: this.player.getSpecialMeter(),
       testMode: false,
     }
 
@@ -369,7 +339,7 @@ export class GameScene extends Phaser.Scene {
       hint: null,
       hintX: 0,
       hintY: 0,
-      jetpackFuel: this.player.jetpackFuel,
+      specialMeter: this.player.getSpecialMeter(),
       testMode: true,
     }
 
@@ -384,29 +354,16 @@ export class GameScene extends Phaser.Scene {
 
     for (const spawn of built.enemySpawns) {
       const enemy = createEnemy(this, spawn)
-      if (spawn.type === 'sweeper') {
+      if (enemy.requiresPlatformCollider()) {
         this.physics.add.collider(enemy, built.platforms)
       }
       this.enemies.add(enemy)
-    }
-
-    if (built.chase) {
-      const chaser = new SentryDrone(
-        this,
-        Math.max(-160, built.start.x - 230),
-        GROUND_Y - 18,
-        'chase',
-      )
-      this.chaser = chaser
-      this.enemies.add(chaser)
     }
   }
 
   private updateEndless(time: number, delta: number): void {
     if (this.dead) {
-      const pressedRestart = this.keys
-        ? Phaser.Input.Keyboard.JustDown(this.keys.restart)
-        : false
+      const pressedRestart = this.inputProvider.wasRestartPressed()
       if (time > this.canRestartAt && (this.restartQueued || pressedRestart)) {
         this.restartQueued = false
         this.scene.restart(this.levelData)
@@ -414,9 +371,9 @@ export class GameScene extends Phaser.Scene {
       return
     }
 
-    const input = this.buildInput()
+    const input = this.inputProvider.getInput()
     this.player.update(time, delta, input)
-    this.hud.jetpackFuel = this.player.jetpackFuel
+    this.hud.specialMeter = this.player.getSpecialMeter()
 
     if (
       this.mode === 'test' &&
@@ -456,9 +413,9 @@ export class GameScene extends Phaser.Scene {
       this.hud.chain = 1
     }
 
-    const input = this.buildInput()
+    const input = this.inputProvider.getInput()
     this.player.update(time, delta, input)
-    this.hud.jetpackFuel = this.player.jetpackFuel
+    this.hud.specialMeter = this.player.getSpecialMeter()
     this.updateHint()
 
     if (this.enemies) {
@@ -480,15 +437,7 @@ export class GameScene extends Phaser.Scene {
       return
     }
 
-    const x = this.player.x
-    let active: HintTrigger | null = null
-
-    for (const trigger of this.built.hints) {
-      if (x >= trigger.x && x < trigger.x + trigger.width) {
-        active = trigger
-        break
-      }
-    }
+    const active = findActiveHint(this.built.hints, this.player.x)
 
     this.hud.hint = active ? active.id : null
     this.hud.hintX = active ? active.anchorX : 0
@@ -503,66 +452,20 @@ export class GameScene extends Phaser.Scene {
 
   // --- Entrada -------------------------------------------------------------
 
-  private buildInput(): PlayerInput {
-    const keys = this.keys
-    const pad = this.input.gamepad?.pad1 ?? null
-    const padLeft = pad ? pad.left || pad.leftStick.x < -0.35 : false
-    const padRight = pad ? pad.right || pad.leftStick.x > 0.35 : false
-    const padA = pad ? pad.A : false
-    const padX = pad ? pad.X : false
-
-    const jumpPressed =
-      this.jumpQueued ||
-      (padA && !this.prevPadA) ||
-      (keys
-        ? Phaser.Input.Keyboard.JustDown(keys.jump) ||
-          Phaser.Input.Keyboard.JustDown(keys.jumpW) ||
-          Phaser.Input.Keyboard.JustDown(keys.jumpUp)
-        : false)
-
-    const dashPressed =
-      (padX && !this.prevPadX) ||
-      (keys ? Phaser.Input.Keyboard.JustDown(keys.dash) : false)
-
-    this.jumpQueued = false
-    this.prevPadA = padA
-    this.prevPadX = padX
-
-    return {
-      left:
-        (keys ? keys.left.isDown || keys.leftArrow.isDown : false) ||
-        this.touchLeft ||
-        padLeft,
-      right:
-        (keys ? keys.right.isDown || keys.rightArrow.isDown : false) ||
-        this.touchRight ||
-        padRight,
-      jumpDown:
-        (keys
-          ? keys.jump.isDown || keys.jumpW.isDown || keys.jumpUp.isDown
-          : false) ||
-        this.touchJumpHeld ||
-        padA,
-      jumpPressed,
-      dashPressed,
-    }
-  }
-
   setTouchLeft(value: boolean): void {
-    this.touchLeft = value
+    this.inputProvider.setTouchLeft(value)
   }
 
   setTouchRight(value: boolean): void {
-    this.touchRight = value
+    this.inputProvider.setTouchRight(value)
   }
 
   pressTouchJump(): void {
-    this.jumpQueued = true
-    this.touchJumpHeld = true
+    this.inputProvider.pressTouchJump()
   }
 
   releaseTouchJump(): void {
-    this.touchJumpHeld = false
+    this.inputProvider.releaseTouchJump()
   }
 
   toggleMute(): void {
@@ -708,19 +611,26 @@ export class GameScene extends Phaser.Scene {
     _player,
     checkpointObject,
   ) => {
-    const checkpoint = checkpointObject as unknown as Phaser.Physics.Arcade.Image
-    if (!checkpoint.active || this.activatedCheckpoints.has(checkpoint)) return
+    const beacon = checkpointObject as unknown as MemoryBeacon
+    if (!beacon.active) return
+    beacon.activate()
+  }
 
-    this.activatedCheckpoints.add(checkpoint)
-    checkpoint.setTexture('checkpoint-on')
-    this.respawnPoint = { x: checkpoint.x, y: GROUND_Y - 12 }
+  private onMemoryBeaconActivated = (beacon: MemoryBeacon): void => {
+    this.respawnPoint = beacon.getRespawnPoint()
     this.hud.signals = this.hud.maxSignals
-    this.burst.explode(14, checkpoint.x, checkpoint.y - 8)
+    this.burst.explode(14, beacon.x, beacon.y - 8)
     audio.checkpoint()
     this.bumpChain()
   }
 
-  private reachGoal: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = () => {
+  private reachGoal: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (_player, gateObject) => {
+    if (this.completed) return
+    const gate = gateObject as unknown as ExitGate
+    gate.reach()
+  }
+
+  private onExitGateReached = (): void => {
     if (this.completed) return
     this.completeLevel()
   }
@@ -734,19 +644,14 @@ export class GameScene extends Phaser.Scene {
     const enemy = enemyObject as unknown as Enemy
     if (!enemy.active || this.completed || this.respawning) return
 
-    if (enemy === this.chaser) {
+    if (enemy.isLethalContact()) {
       this.respawn(true)
       return
     }
 
     if (this.player.isInvulnerable(this.time.now)) return
 
-    const stompable =
-      enemy instanceof Sweeper &&
-      this.player.body.velocity.y > 0 &&
-      this.player.body.bottom < enemy.body.top + 12
-
-    if (stompable) {
+    if (enemy.isStompContact(this.player)) {
       this.stomp(enemy)
       return
     }
@@ -754,7 +659,7 @@ export class GameScene extends Phaser.Scene {
     this.hitPlayer(enemy.x)
   }
 
-  private stomp(enemy: Sweeper): void {
+  private stomp(enemy: Enemy): void {
     if (!this.enemies) return
 
     this.burst.explode(16, enemy.x, enemy.y)
@@ -788,10 +693,9 @@ export class GameScene extends Phaser.Scene {
 
     for (const child of this.enemies.getChildren()) {
       const enemy = child as Enemy
-      if (!(enemy instanceof SentryDrone) || !enemy.active || !enemy.isBeamActive()) {
-        continue
-      }
-      if (Phaser.Geom.Intersects.RectangleToRectangle(playerBounds, enemy.getBeamBounds())) {
+      const hazardBounds = enemy.getHazardBounds()
+      if (!hazardBounds) continue
+      if (Phaser.Geom.Intersects.RectangleToRectangle(playerBounds, hazardBounds)) {
         this.hitPlayer(enemy.x)
         return
       }
@@ -812,7 +716,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(160, 0.006)
     this.cameras.main.flash(140, 255, 70, 70)
 
-    if (this.built?.chase) {
+    if (this.built?.goal.mode === 'chase') {
       this.time.delayedCall(520, () => {
         this.scene.restart(this.levelData)
       })
@@ -853,8 +757,8 @@ export class GameScene extends Phaser.Scene {
 
     const result = this.buildResult()
     const nextLevelId = getNextLevelId(this.definition.id)
-    const unlockedDash = this.definition.id === '1-4' && !hasAirDash()
-    if (this.definition.id === '1-4') saveAirDashUnlocked()
+    const unlockedDash = this.definition.unlocksAirDash === true && !hasAirDash()
+    if (this.definition.unlocksAirDash) saveAirDashUnlocked()
     recordLevelResult(result, nextLevelId)
 
     const payload = {
@@ -953,7 +857,7 @@ export class GameScene extends Phaser.Scene {
         ? testSettings.backgroundId
         : (this.definition?.backgroundId ?? DEFAULT_BACKGROUND_ID)
     const definition = getBackgroundDefinition(backgroundId)
-    this.background = new ParallaxBackground(this, definition, { nearAlpha: 0.82 })
+    this.background = new ParallaxBackground(this, definition)
   }
 
   private updateBackground(delta: number): void {
@@ -1002,21 +906,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   private registerFx(): void {
-    this.events.off('fx-land', this.onLandFx)
-    this.events.off('fx-jump', this.onJumpFx)
-    this.events.off('fx-doublejump', this.onDoubleJumpFx)
-    this.events.off('fx-walljump', this.onWallJumpFx)
-    this.events.off('fx-dash', this.onDashFx)
-    this.events.off('fx-jetpack', this.onJetpackFx)
-    this.events.off('fx-jetpack-start', this.onJetpackStartFx)
+    this.events.off(FX_EVENT.land, this.onLandFx)
+    this.events.off(FX_EVENT.jump, this.onJumpFx)
+    this.events.off(FX_EVENT.doubleJump, this.onDoubleJumpFx)
+    this.events.off(FX_EVENT.wallJump, this.onWallJumpFx)
+    this.events.off(FX_EVENT.dash, this.onDashFx)
+    this.events.off(FX_EVENT.jetpack, this.onJetpackFx)
+    this.events.off(FX_EVENT.jetpackStart, this.onJetpackStartFx)
 
-    this.events.on('fx-land', this.onLandFx)
-    this.events.on('fx-jump', this.onJumpFx)
-    this.events.on('fx-doublejump', this.onDoubleJumpFx)
-    this.events.on('fx-walljump', this.onWallJumpFx)
-    this.events.on('fx-dash', this.onDashFx)
-    this.events.on('fx-jetpack', this.onJetpackFx)
-    this.events.on('fx-jetpack-start', this.onJetpackStartFx)
+    this.events.on(FX_EVENT.land, this.onLandFx)
+    this.events.on(FX_EVENT.jump, this.onJumpFx)
+    this.events.on(FX_EVENT.doubleJump, this.onDoubleJumpFx)
+    this.events.on(FX_EVENT.wallJump, this.onWallJumpFx)
+    this.events.on(FX_EVENT.dash, this.onDashFx)
+    this.events.on(FX_EVENT.jetpack, this.onJetpackFx)
+    this.events.on(FX_EVENT.jetpackStart, this.onJetpackStartFx)
   }
 
   private onLandFx = (x: number, y: number): void => {
@@ -1107,25 +1011,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createInput(): void {
-    const keyboard = this.input.keyboard
-
-    if (keyboard) {
-      this.keys = keyboard.addKeys({
-        left: Phaser.Input.Keyboard.KeyCodes.A,
-        right: Phaser.Input.Keyboard.KeyCodes.D,
-        jump: Phaser.Input.Keyboard.KeyCodes.SPACE,
-        jumpW: Phaser.Input.Keyboard.KeyCodes.W,
-        jumpUp: Phaser.Input.Keyboard.KeyCodes.UP,
-        leftArrow: Phaser.Input.Keyboard.KeyCodes.LEFT,
-        rightArrow: Phaser.Input.Keyboard.KeyCodes.RIGHT,
-        restart: Phaser.Input.Keyboard.KeyCodes.R,
-        test: Phaser.Input.Keyboard.KeyCodes.T,
-        mute: Phaser.Input.Keyboard.KeyCodes.M,
-        pause: Phaser.Input.Keyboard.KeyCodes.P,
-        escape: Phaser.Input.Keyboard.KeyCodes.ESC,
-        dash: Phaser.Input.Keyboard.KeyCodes.SHIFT,
-      }) as unknown as GameKeys
-    }
+    this.inputProvider = new InputProvider(this)
 
     this.input.off('pointerdown', this.handlePointerDown)
     this.input.on('pointerdown', this.handlePointerDown)

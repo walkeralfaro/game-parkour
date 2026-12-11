@@ -157,6 +157,7 @@ export const DISTRICT1_LEVELS: LevelDefinition[] = [
     seed: 1404,
     difficulty: 0.52,
     parTimeSec: 60,
+    unlocksAirDash: true,
     beats: [
       { kind: 'chunks', chunks: ['flat', 'gap', 'flat'] },
       { kind: 'chunks', chunks: ['gap', 'pillars'] },

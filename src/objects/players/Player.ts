@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { FX_EVENT } from '../../game/fxEvents'
 
 export interface PlayerInput {
   left: boolean
@@ -87,6 +88,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.airDashUnlocked = value
   }
 
+  getSpecialMeter(): number | null {
+    return null
+  }
+
   isInvulnerable(time: number): boolean {
     return time < this.invulnUntil
   }
@@ -109,7 +114,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     if (grounded) {
       if (!this.wasGrounded) {
-        this.scene.events.emit('fx-land', this.x, this.y + 10)
+        this.scene.events.emit(FX_EVENT.land, this.x, this.y + 10)
       }
       this.lastGroundedAt = time
       this.jumpsUsed = 0
@@ -140,7 +145,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       } else if (this.allowDoubleJump && this.jumpsUsed < 2) {
         this.jump(-this.doubleJumpSpeed)
         this.jumpsUsed = 2
-        this.scene.events.emit('fx-doublejump', this.x, this.y)
+        this.scene.events.emit(FX_EVENT.doubleJump, this.x, this.y)
       }
     }
 
@@ -160,7 +165,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.airDashUsed = true
       this.body.velocity.x = this.facing * 255
       if (this.body.velocity.y > 0) this.body.velocity.y = -40
-      this.scene.events.emit('fx-dash', this.x, this.y)
+      this.scene.events.emit(FX_EVENT.dash, this.x, this.y)
     }
 
     // Deslizamiento por pared.
@@ -208,7 +213,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jump(velocity: number): void {
     this.body.velocity.y = velocity
     this.jumpBufferedAt = -9999
-    this.scene.events.emit('fx-jump', this.x, this.y + 10)
+    this.scene.events.emit(FX_EVENT.jump, this.x, this.y + 10)
   }
 
   private wallJump(time: number): void {
@@ -218,7 +223,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.jumpsUsed = 1
     this.wallJumpLockUntil = time + 150
     this.jumpBufferedAt = -9999
-    this.scene.events.emit('fx-walljump', this.x, this.y)
+    this.scene.events.emit(FX_EVENT.wallJump, this.x, this.y)
   }
 
   protected stopAnimation(): void {

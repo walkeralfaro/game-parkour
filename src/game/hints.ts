@@ -1,4 +1,4 @@
-import type { HintId } from './levels/types'
+import type { HintId, HintTrigger } from './levels/types'
 
 export type ControlScheme = 'keyboard' | 'touch' | 'gamepad'
 
@@ -17,6 +17,10 @@ export interface HintIconSet {
   keyboard: HintIcon
   touch: HintIcon
   gamepad: HintIcon
+}
+
+export function findActiveHint(hints: readonly HintTrigger[], x: number): HintTrigger | null {
+  return hints.find((hint) => x >= hint.x && x < hint.x + hint.width) ?? null
 }
 
 export const HINT_COPY: Record<HintId, HintCopy> = {

@@ -547,7 +547,10 @@ src/
     audio.ts                 Música y SFX procedurales
     textures.ts              Pixel art procedural
     save.ts                  Persistencia y migración
-    hints.ts                 Textos e iconos de las leyendas contextuales
+    hints.ts                 Textos, iconos y proveedor de leyendas contextuales
+    backgrounds.ts             Definiciones de fondo parallax por escenario
+    hud.ts                     Vista de solo lectura y comandos del HUD
+    fxEvents.ts                Catálogo tipado de eventos de efectos
     levels/
       types.ts               Tipos de nivel, beats y layouts fijos
       district1.ts           Definición de los 4 niveles
@@ -556,17 +559,27 @@ src/
     players/
       Player.ts              CHISPA: movimiento parkour y sus animaciones
       AstronautPlayer.ts     LATÓN: jetpack y sus animaciones
+      characterRegistry.ts   Registro de personajes jugables
+    level/
+      MemoryBeacon.ts        Baliza de memoria independiente
+      ExitGate.ts            Puerta de salida independiente
     collectibles/
       Collectible.ts         Base con pulso y captura
       Orb.ts                 Fragmento de la señal
       Core.ts                Núcleo de Respeto
     enemies/
-      Enemy.ts               Base
+      Enemy.ts               Base con capacidades de contacto/peligro
       Sweeper.ts             Barredor
       SentryDrone.ts         Dron Vigía / Perseguidor
+      enemyFactory.ts        Creación de enemigos desde spawn
   systems/
+    LevelBuildContext.ts     Contexto común de construcción de nivel
+    PlatformFactory.ts       Suelo, plataforma y pared compartidos
+    ChunkLibrary.ts          Biblioteca única de chunks procedurales
+    InputProvider.ts         Entrada de teclado, táctil y gamepad
     LevelBuilder.ts          Construye niveles de campaña
     LevelGenerator.ts        Generación infinita (Carrera libre)
+    ParallaxBackground.ts    Runtime del fondo parallax
   scenes/
     BootScene.ts
     MenuScene.ts
@@ -586,6 +599,7 @@ src/
 | 5 | Contenido Distrito 1, HUD, menú, selección, pulido | Hecho |
 | 6 | Tutorial fijo de 1-1, leyendas contextuales y gamepad | Hecho |
 | 7 | Rediseño documental a anillos, ascensores, Respeto, potenciadores temporales y grupo rebelde | Hecho (solo documentación) |
+| 8 | Refactor de bloques independientes: contexto, fábricas, registros, HUD e input desacoplados | Hecho |
 
 ### 11.3 Trabajo futuro
 - Completar la Sección 1 con los tramos B y C (niveles 1-5 → 1-12), presentación
@@ -612,4 +626,7 @@ src/
 7. El GDD distingue sin contradicción lo implementado en el slice de la
    campaña completa (60 niveles, ascensores entre tramos/secciones,
    potenciadores temporales, halls y dos personajes futuros).
-8. `npm run build` compila sin errores.
+8. Los elementos de nivel se crean mediante el contexto, fábricas y registros
+   correspondientes; no quedan condicionales por ID de nivel ni `instanceof`
+   de enemigos en escenas/sistemas.
+9. `npm run build` compila sin errores.

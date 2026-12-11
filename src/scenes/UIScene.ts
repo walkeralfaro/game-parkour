@@ -5,14 +5,14 @@ import { HINT_COPY, HINT_ICONS } from '../game/hints'
 import type { ControlScheme, HintIcon } from '../game/hints'
 import type { HintId } from '../game/levels/types'
 import { addTextButton, UI_FONT } from '../game/ui'
-import type { GameScene } from './GameScene'
+import type { HudController } from '../game/hud'
 
 const HINT_HEIGHT = 52
 const HINT_HALF_WIDTH = 106
 const HUD_BOTTOM = 34
 
 export class UIScene extends Phaser.Scene {
-  private gs!: GameScene
+  private hudController!: HudController
   private levelText!: Phaser.GameObjects.Text
   private primaryText!: Phaser.GameObjects.Text
   private secondaryText!: Phaser.GameObjects.Text
@@ -41,7 +41,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.gs = this.scene.get('GameScene') as GameScene
+    this.hudController = this.scene.get('GameScene') as unknown as HudController
 
     this.add
       .rectangle(0, 0, 480, 32, 0x05070d, 0.42)
@@ -95,7 +95,7 @@ export class UIScene extends Phaser.Scene {
 
     this.pauseText.on('pointerdown', () => {
       audio.resume()
-      this.gs.togglePause()
+      this.hudController.togglePause()
     })
 
     this.muteText = this.add
@@ -107,7 +107,7 @@ export class UIScene extends Phaser.Scene {
 
     this.muteText.on('pointerdown', () => {
       audio.resume()
-      this.gs.toggleMute()
+      this.hudController.toggleMute()
     })
 
     this.jetpackLabel = this.add
@@ -140,7 +140,7 @@ export class UIScene extends Phaser.Scene {
 
     this.testButton.on('pointerdown', () => {
       audio.resume()
-      this.gs.toggleTestMenu()
+      this.hudController.toggleTestMenu()
     })
 
     const forceTouch = new URLSearchParams(window.location.search).has('touch')
@@ -167,18 +167,16 @@ export class UIScene extends Phaser.Scene {
       this.hintTween?.remove()
       this.hintTween = null
 
-      const game = this.scene.get('GameScene') as GameScene | undefined
-      if (!game) return
-      game.setTouchLeft(false)
-      game.setTouchRight(false)
-      game.releaseTouchJump()
+      this.hudController.setTouchLeft(false)
+      this.hudController.setTouchRight(false)
+      this.hudController.releaseTouchJump()
     })
   }
 
   update(): void {
-    if (!this.gs || !this.gs.hud) return
+    if (!this.hudController) return
 
-    const hud = this.gs.hud
+    const hud = this.hudController.getHudView()
 
     // El HUD se adapta al modo.
     if (hud.mode === 'campaign') {
@@ -204,12 +202,12 @@ export class UIScene extends Phaser.Scene {
 
     this.testButton.setVisible(hud.testMode)
 
-    const jetpackVisible = hud.jetpackFuel !== null
+    const jetpackVisible = hud.specialMeter !== null
     this.jetpackLabel.setVisible(jetpackVisible)
     this.jetpackBarBg.setVisible(jetpackVisible)
     this.jetpackBarFill.setVisible(jetpackVisible)
-    if (hud.jetpackFuel !== null) {
-      const pct = Phaser.Math.Clamp(hud.jetpackFuel, 0, 1)
+    if (hud.specialMeter !== null) {
+      const pct = Phaser.Math.Clamp(hud.specialMeter, 0, 1)
       this.jetpackBarFill.setScale(pct, 1)
       this.jetpackBarFill.setFillStyle(pct < 0.25 ? 0xff6b6b : 0x7df9ff, 0.95)
     }
@@ -280,10 +278,11 @@ export class UIScene extends Phaser.Scene {
   private updateHintPosition(): void {
     if (!this.currentHint) return
 
-    const camera = this.gs.cameras.main
+    const camera = this.hudController.getGameCamera()
+    const hud = this.hudController.getHudView()
     const bob = Math.sin(this.time.now / 420) * 2
-    const x = this.gs.hud.hintX - camera.scrollX
-    const y = this.gs.hud.hintY - camera.scrollY + bob
+    const x = hud.hintX - camera.scrollX
+    const y = hud.hintY - camera.scrollY + bob
 
     this.hintPanel.setPosition(
       Phaser.Math.Clamp(x, HINT_HALF_WIDTH + 6, GAME_WIDTH - HINT_HALF_WIDTH - 6),
@@ -427,7 +426,7 @@ export class UIScene extends Phaser.Scene {
 
     const resume = addTextButton(this, 240, 146, 'CONTINUAR', () => {
       audio.select()
-      this.gs.togglePause()
+      this.hudController.togglePause()
     })
 
     const restart = addTextButton(
@@ -437,7 +436,7 @@ export class UIScene extends Phaser.Scene {
       'REINICIAR NIVEL',
       () => {
         audio.select()
-        this.gs.restartLevel()
+        this.hudController.restartLevel()
       },
       { color: '#ffd479' },
     )
@@ -449,7 +448,7 @@ export class UIScene extends Phaser.Scene {
       'SALIR AL MENÚ',
       () => {
         audio.select()
-        this.gs.exitToMenu()
+        this.hudController.exitToMenu()
       },
       { color: '#b45cff' },
     )
@@ -493,20 +492,20 @@ export class UIScene extends Phaser.Scene {
 
     this.bindHold(
       left,
-      () => this.gs.setTouchLeft(true),
-      () => this.gs.setTouchLeft(false),
+      () => this.hudController.setTouchLeft(true),
+      () => this.hudController.setTouchLeft(false),
     )
 
     this.bindHold(
       right,
-      () => this.gs.setTouchRight(true),
-      () => this.gs.setTouchRight(false),
+      () => this.hudController.setTouchRight(true),
+      () => this.hudController.setTouchRight(false),
     )
 
     this.bindHold(
       jump,
-      () => this.gs.pressTouchJump(),
-      () => this.gs.releaseTouchJump(),
+      () => this.hudController.pressTouchJump(),
+      () => this.hudController.releaseTouchJump(),
     )
   }
 

@@ -2,12 +2,16 @@ import Phaser from 'phaser'
 import type {
   ChunkType,
   EnemySpawn,
+  EnemySpawnParams,
+  FinishType,
   FixedLayout,
   HintTrigger,
   LevelDefinition,
 } from '../game/levels/types'
-import { Core } from '../objects/collectibles/Core'
-import { Orb } from '../objects/collectibles/Orb'
+import { ExitGate } from '../objects/level/ExitGate'
+import { MemoryBeacon } from '../objects/level/MemoryBeacon'
+import { buildChunk as buildSharedChunk } from './ChunkLibrary'
+import { LevelBuildContext } from './LevelBuildContext'
 
 const TILE = 16
 export const GROUND_Y = 232
@@ -16,41 +20,27 @@ export interface BuiltLevel {
   platforms: Phaser.Physics.Arcade.StaticGroup
   orbs: Phaser.GameObjects.Group
   cores: Phaser.GameObjects.Group
-  checkpoints: Phaser.Physics.Arcade.StaticGroup
-  goal: Phaser.Physics.Arcade.Image
+  checkpoints: Phaser.GameObjects.Group
+  goal: ExitGate
   enemySpawns: EnemySpawn[]
   orbTotal: number
   coreTotal: number
   start: { x: number; y: number }
   finishX: number
-  chase: boolean
   hints: HintTrigger[]
 }
 
 export class LevelBuilder {
-  private readonly scene: Phaser.Scene
   private readonly definition: LevelDefinition
-  private readonly rng: Phaser.Math.RandomDataGenerator
-  private readonly platforms: Phaser.Physics.Arcade.StaticGroup
-  private readonly orbs: Phaser.GameObjects.Group
-  private readonly cores: Phaser.GameObjects.Group
-  private readonly checkpoints: Phaser.Physics.Arcade.StaticGroup
-  private readonly enemySpawns: EnemySpawn[] = []
+  private readonly context: LevelBuildContext
 
   private cursorX = 0
-  private orbTotal = 0
-  private coreTotal = 0
-  private goal: Phaser.Physics.Arcade.Image | null = null
-  private chase = false
 
   constructor(scene: Phaser.Scene, definition: LevelDefinition) {
-    this.scene = scene
     this.definition = definition
-    this.rng = new Phaser.Math.RandomDataGenerator([String(definition.seed)])
-    this.platforms = scene.physics.add.staticGroup()
-    this.orbs = scene.add.group()
-    this.cores = scene.add.group()
-    this.checkpoints = scene.physics.add.staticGroup()
+    this.context = new LevelBuildContext(scene, definition.seed, {
+      start: definition.start ?? { x: 60, y: GROUND_Y - 10 },
+    })
   }
 
   build(): BuiltLevel {
@@ -62,27 +52,28 @@ export class LevelBuilder {
       this.buildProcedural()
     }
 
-    if (!this.goal) {
+    if (!this.context.exitGate) {
       if (fixed) {
-        this.placeBeacon(fixed.length - 32)
+        this.placeBeacon(fixed.length - 32, 'beacon')
       } else {
         this.buildFinish('beacon')
       }
     }
 
+    this.context.hints = fixed ? fixed.hints : []
+
     return {
-      platforms: this.platforms,
-      orbs: this.orbs,
-      cores: this.cores,
-      checkpoints: this.checkpoints,
-      goal: this.goal as Phaser.Physics.Arcade.Image,
-      enemySpawns: this.enemySpawns,
-      orbTotal: this.orbTotal,
-      coreTotal: this.coreTotal,
-      start: { x: 60, y: GROUND_Y - 10 },
+      platforms: this.context.platforms,
+      orbs: this.context.orbGroup,
+      cores: this.context.coreGroup,
+      checkpoints: this.context.memoryBeaconGroup,
+      goal: this.context.exitGate as ExitGate,
+      enemySpawns: this.context.enemySpawns,
+      orbTotal: this.context.orbTotal,
+      coreTotal: this.context.coreTotal,
+      start: this.context.start,
       finishX: fixed ? fixed.length : this.cursorX,
-      chase: this.chase,
-      hints: fixed ? fixed.hints : [],
+      hints: this.context.hints,
     }
   }
 
@@ -102,7 +93,7 @@ export class LevelBuilder {
 
         case 'filler':
           for (let i = 0; i < beat.count; i += 1) {
-            this.cursorX += this.buildChunk(this.rng.pick(beat.pool), this.cursorX)
+            this.cursorX += this.buildChunk(this.context.rng.pick(beat.pool), this.cursorX)
           }
           if (beat.core) this.addCoreReward()
           break
@@ -115,7 +106,7 @@ export class LevelBuilder {
           for (const chunk of beat.chunksBefore ?? ['flat']) {
             this.cursorX += this.buildChunk(chunk, this.cursorX)
           }
-          this.addEnemy(beat.type, beat.mode ?? 'patrol')
+          this.addEnemy(beat.type, beat.mode ?? 'patrol', beat.params)
           break
 
         case 'finish':
@@ -144,10 +135,17 @@ export class LevelBuilder {
           this.placeCore(piece.x, piece.y)
           break
         case 'checkpoint':
+        case 'memory-beacon':
           this.placeCheckpoint(piece.x)
           break
         case 'beacon':
-          this.placeBeacon(piece.x)
+          this.placeBeacon(piece.x, 'beacon')
+          break
+        case 'exit-gate':
+          this.placeBeacon(piece.x, piece.mode)
+          break
+        case 'enemy':
+          this.context.addEnemySpawn(piece.spawn)
           break
       }
     }
@@ -156,114 +154,13 @@ export class LevelBuilder {
   }
 
   private buildChunk(type: ChunkType, startX: number): number {
-    switch (type) {
-      case 'gap':
-        return this.chunkGap(startX)
-      case 'stairs':
-        return this.chunkStairs(startX)
-      case 'pillars':
-        return this.chunkPillars(startX)
-      case 'wall':
-        return this.chunkWall(startX)
-      case 'bridge':
-        return this.chunkBridge(startX)
-      default:
-        return this.chunkFlat(startX)
-    }
-  }
-
-  private chunkFlat(startX: number): number {
-    const width = 8 * TILE
-    this.addGround(startX, 8)
-
-    if (this.rng.frac() < 0.7) {
-      this.addPlatform(startX + 40, GROUND_Y - 56, 3)
-      this.addOrb(startX + 64, GROUND_Y - 72)
-    }
-
-    this.addOrb(startX + 112, GROUND_Y - 20)
-    return width
-  }
-
-  private chunkGap(startX: number): number {
-    const left = 3
-    const gap = 2 + Math.floor(this.definition.difficulty * 3)
-    const right = 4
-    const width = (left + gap + right) * TILE
-
-    this.addGround(startX, left)
-    this.addGround(startX + (left + gap) * TILE, right)
-
-    if (gap >= 3) {
-      const stoneX = startX + (left + Math.floor(gap / 2)) * TILE
-      this.addPlatform(stoneX, GROUND_Y - 52, 2)
-      this.addOrb(stoneX + 16, GROUND_Y - 70)
-    } else {
-      this.addOrb(startX + (left + 1) * TILE, GROUND_Y - 44)
-    }
-
-    return width
-  }
-
-  private chunkStairs(startX: number): number {
-    const width = 13 * TILE
-    this.addGround(startX, 13)
-
-    for (let i = 0; i < 3; i += 1) {
-      const x = startX + (3 + i * 3) * TILE
-      const y = GROUND_Y - 34 - i * 30
-      this.addPlatform(x, y, 3)
-      this.addOrb(x + 24, y - 16)
-    }
-
-    return width
-  }
-
-  private chunkPillars(startX: number): number {
-    const width = 13 * TILE
-    this.addGround(startX, 13)
-
-    const pillars = [
-      { x: startX + 24, y: GROUND_Y - 42, tiles: 2 },
-      { x: startX + 72, y: GROUND_Y - 74, tiles: 2 },
-      { x: startX + 120, y: GROUND_Y - 42, tiles: 3 },
-    ]
-
-    for (const pillar of pillars) {
-      this.addPlatform(pillar.x, pillar.y, pillar.tiles)
-      this.addOrb(pillar.x + pillar.tiles * 8, pillar.y - 18)
-    }
-
-    return width
-  }
-
-  private chunkWall(startX: number): number {
-    const width = 10 * TILE
-    this.addGround(startX, 10)
-
-    const wallX = startX + 64
-    this.addWall(wallX)
-    this.addOrb(wallX + 8, GROUND_Y - 72)
-    this.addPlatform(startX + 108, GROUND_Y - 58, 2)
-    this.addOrb(startX + 124, GROUND_Y - 76)
-
-    return width
-  }
-
-  private chunkBridge(startX: number): number {
-    const width = 16 * TILE
-    const platformY = GROUND_Y - 30
-
-    this.addGround(startX, 3)
-
-    for (let i = 0; i < 3; i += 1) {
-      const x = startX + (3 + i * 3) * TILE
-      this.addPlatform(x, platformY, 2)
-      this.addOrb(x + 16, platformY - 20)
-    }
-
-    this.addGround(startX + 12 * TILE, 4)
-    return width
+    return buildSharedChunk(
+      this.context,
+      type,
+      startX,
+      this.definition.difficulty,
+      (x, y) => this.addOrb(x, y),
+    )
   }
 
   private addCoreReward(): void {
@@ -276,9 +173,7 @@ export class LevelBuilder {
   }
 
   private placeCore(x: number, y: number): void {
-    const core = new Core(this.scene, x, y)
-    this.cores.add(core)
-    this.coreTotal += 1
+    this.context.spawnCore(x, y)
   }
 
   private buildCheckpoint(): void {
@@ -289,88 +184,59 @@ export class LevelBuilder {
   }
 
   private placeCheckpoint(x: number): void {
-    const flag = this.checkpoints.create(
-      x,
-      GROUND_Y - 16,
-      'checkpoint',
-    ) as Phaser.Physics.Arcade.Image
-    flag.setDepth(7)
-    const body = flag.body as Phaser.Physics.Arcade.StaticBody
-    body.setSize(14, 30)
+    const beacon = new MemoryBeacon(this.context.scene, x, GROUND_Y)
+    this.context.memoryBeaconGroup.add(beacon)
+    this.context.registerCreated(beacon)
   }
 
-  private addEnemy(type: 'sweeper' | 'sentry', mode: 'patrol' | 'chase'): void {
+  private addEnemy(
+    type: 'sweeper' | 'sentry',
+    mode: 'patrol' | 'chase',
+    params?: EnemySpawnParams,
+  ): void {
     const x = this.cursorX - 72
     const y = type === 'sweeper' ? GROUND_Y - 6 : GROUND_Y - 58
-    this.enemySpawns.push({ type, mode, x, y })
+    this.context.addEnemySpawn({ type, mode, x, y, ...params })
   }
 
-  private buildFinish(type: 'beacon' | 'chase'): void {
+  private buildFinish(type: FinishType): void {
     const width = 8 * TILE
     this.addGround(this.cursorX, 8)
-    this.placeBeacon(this.cursorX + width / 2)
-    this.chase = type === 'chase'
+    this.placeBeacon(this.cursorX + width / 2, type)
+    if (type === 'chase') {
+      this.context.addEnemySpawn({
+        type: 'sentry',
+        mode: 'chase',
+        x: Math.max(-160, this.context.start.x - 230),
+        y: GROUND_Y - 18,
+      })
+    }
     this.cursorX += width
   }
 
-  private placeBeacon(x: number): void {
-    const beacon = this.scene.physics.add.staticImage(
-      x,
-      GROUND_Y - 24,
-      'beacon',
-    ) as Phaser.Physics.Arcade.Image
-    beacon.setDepth(7)
-    const body = beacon.body as Phaser.Physics.Arcade.StaticBody
-    body.setSize(18, 46)
-    this.goal = beacon
+  private placeBeacon(x: number, mode: FinishType): void {
+    const gate = new ExitGate(this.context.scene, x, mode, GROUND_Y)
+    this.context.exitGate = gate
+    this.context.registerCreated(gate)
   }
 
   private addGround(x: number, tiles: number): void {
-    this.addPlatformSlices(x, GROUND_Y, tiles)
+    this.context.platformFactory.createGround(x, tiles, GROUND_Y)
   }
 
   private addPlatformSlices(x: number, y: number, tiles: number): void {
-    let remaining = tiles
-    let cursor = x
-
-    while (remaining > 0) {
-      const chunk = Math.min(20, remaining)
-      this.addPlatform(cursor, y, chunk)
-      cursor += chunk * TILE
-      remaining -= chunk
-    }
+    this.context.platformFactory.createSlices(x, y, tiles)
   }
 
   private addPlatform(x: number, y: number, tiles: number): Phaser.Physics.Arcade.Image {
-    const platform = this.platforms.create(
-      x + (tiles * TILE) / 2,
-      y + 8,
-      `plat-${tiles}`,
-    ) as Phaser.Physics.Arcade.Image
-
-    platform.setDepth(5)
-
-    const body = platform.body as Phaser.Physics.Arcade.StaticBody
-    body.checkCollision.down = false
-    body.checkCollision.left = false
-    body.checkCollision.right = false
-
-    return platform
+    return this.context.platformFactory.createPlatform(x, y, tiles)
   }
 
   private addWall(x: number, rise = 0): void {
-    const wall = this.platforms.create(
-      x + 8,
-      GROUND_Y - 24 - rise,
-      'wall',
-    ) as Phaser.Physics.Arcade.Image
-
-    wall.setDepth(5)
+    this.context.platformFactory.createWall(x, rise, GROUND_Y)
   }
 
   private addOrb(x: number, y: number): void {
-    const orb = new Orb(this.scene, x, y)
-    this.orbs.add(orb)
-    this.orbTotal += 1
+    this.context.spawnOrb(x, y)
   }
 }

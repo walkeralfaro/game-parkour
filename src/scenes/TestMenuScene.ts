@@ -4,7 +4,10 @@ import { BACKGROUND_DEFINITIONS, type BackgroundId } from '../game/backgrounds'
 import { GAME_HEIGHT, GAME_WIDTH } from '../game/config'
 import { GRAVITY_STEP, MAX_GRAVITY_Y, MIN_GRAVITY_Y } from '../game/gravity'
 import type { ChunkType } from '../game/levels/types'
-import type { PlayableCharacterId } from '../game/save'
+import {
+  getCharacterDefinition,
+  PLAYABLE_CHARACTER_IDS,
+} from '../objects/players/characterRegistry'
 import {
   TEST_SEEDS,
   testSettings,
@@ -96,7 +99,7 @@ export class TestMenuScene extends Phaser.Scene {
 
     const refresh = (): void => {
       characterButton.setText(
-        `PERSONAJE: ${testSettings.characterId === 'astronaut' ? 'ASTRONAUTA' : 'RUNNER'}`,
+        `PERSONAJE: ${getCharacterDefinition(testSettings.characterId).displayName}`,
       )
       backgroundButton.setText(`FONDO: ${testSettings.backgroundId.toUpperCase()}`)
       resolutionButton.setText(`RESOLUCIÓN: ${displayZoomLabel(testSettings.displayZoom)}`)
@@ -122,8 +125,7 @@ export class TestMenuScene extends Phaser.Scene {
       40,
       '',
       () => {
-        const ids: PlayableCharacterId[] = ['runner', 'astronaut']
-        testSettings.characterId = nextIn(ids, testSettings.characterId)
+        testSettings.characterId = nextIn(PLAYABLE_CHARACTER_IDS, testSettings.characterId)
         audio.resume()
         audio.select()
         refresh()

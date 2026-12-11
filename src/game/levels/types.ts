@@ -39,13 +39,22 @@ export type FixedPiece =
   | { kind: 'orb'; x: number; y: number }
   | { kind: 'core'; x: number; y: number }
   | { kind: 'checkpoint'; x: number }
+  | { kind: 'memory-beacon'; x: number }
   | { kind: 'beacon'; x: number }
+  | { kind: 'exit-gate'; x: number; mode: FinishType }
+  | { kind: 'enemy'; spawn: EnemySpawn }
 
 export type Beat =
   | { kind: 'chunks'; chunks: ChunkType[]; core?: boolean }
   | { kind: 'filler'; count: number; pool: ChunkType[]; core?: boolean }
   | { kind: 'checkpoint' }
-  | { kind: 'enemy'; type: EnemyType; mode?: EnemyMode; chunksBefore?: ChunkType[] }
+  | {
+      kind: 'enemy'
+      type: EnemyType
+      mode?: EnemyMode
+      params?: EnemySpawnParams
+      chunksBefore?: ChunkType[]
+    }
   | { kind: 'finish'; type: FinishType }
 
 export interface LevelDefinition {
@@ -58,13 +67,43 @@ export interface LevelDefinition {
   seed: number
   difficulty: number
   parTimeSec: number
+  start?: SpawnPoint
+  unlocksAirDash?: boolean
   beats?: Beat[]
   fixed?: FixedLayout
 }
 
-export interface EnemySpawn {
+export interface EnemySpawnParams {
+  speed?: number
+  patrolRange?: number
+  range?: number
+}
+
+export interface EnemySpawn extends EnemySpawnParams {
   type: EnemyType
   mode: EnemyMode
   x: number
   y: number
 }
+
+export interface SpawnPoint {
+  x: number
+  y: number
+}
+
+/** Contratos futuros; todavía no tienen runtime en esta feature. */
+export interface HazardSpawn {
+  kind: 'hazard'
+  hazardId: string
+  x: number
+  y: number
+}
+
+export interface PowerupCacheSpawn {
+  kind: 'powerup-cache'
+  powerupId: string
+  x: number
+  y: number
+}
+
+export type DeferredLevelSpawn = HazardSpawn | PowerupCacheSpawn
