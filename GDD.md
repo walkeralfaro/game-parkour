@@ -1,9 +1,10 @@
 # Neon Parkour — Signal Run
-## Game Design Document (GDD) v1.0
+## Game Design Document (GDD) v2.0
 
-> Documento de diseño del vertical slice del Distrito 1. Describe el objetivo,
-> la estructura de niveles, los enemigos y las reglas de diseño. Las decisiones
-> marcadas como **cerradas** están implementadas en el prototipo.
+> Documento de diseño de la campaña completa y del vertical slice actual.
+> Las decisiones marcadas como **cerradas** o **implementadas** están en el
+> prototipo. Las secciones marcadas como **diseño de campaña completa** o
+> **futuro** describen el juego objetivo y todavía no están implementadas.
 
 ---
 
@@ -20,13 +21,18 @@
 | Cámara | Lateral 2D con look-ahead |
 | Referencias | Celeste, Super Meat Boy, Bit.Trip Runner |
 
-**Pitch:** eres una runner clandestina en una megaciudad vertical. Debes cruzar
-los distritos y entregar el **Núcleo de Señal** en la Torre Spire antes de que el
-sistema de seguridad, **EL VIGÍA**, te alcance.
+**Pitch:** la ciudad es una megaciudad dividida en cinco anillos alrededor de
+**Spire**, la torre desde la que **EL VIGÍA** transmite la Señal Madre que
+controla y protege a los bots. EL VIGÍA interceptó la señal original y la
+reescribió por sobreprotección. Eres **CHISPA**, una mensajera exo-bot de la
+resistencia: debes cruzar los anillos en ascensores, reconstruir la señal con
+los fragmentos perdidos y llevar la **Cápsula Semilla** hasta el Núcleo de
+Spire antes de que EL VIGÍA borre el mensaje.
 
 **Fantasía:** movimiento fluido, riesgo calculado y reintentos instantáneos.
-El jugador debe sentir que cada muerte fue culpa suya y que el siguiente intento
-saldrá mejor.
+El jugador debe sentir que cada muerte fue culpa suya, que el siguiente
+intento saldrá mejor y que está recuperando una ciudad censurada pedazo a
+pedazo.
 
 ---
 
@@ -36,38 +42,64 @@ saldrá mejor.
    ser divertidos sin enemigos ni objetivos.
 2. **Riesgo/recompensa.** La ruta alta y difícil da núcleos y fragmentos; la baja
    es segura pero deja progreso incompleto.
-3. **Reintento instantáneo.** Checkpoints frecuentes, respawn en menos de 1 s y
-   música que no se corta en cada caída.
+3. **Reintento instantáneo.** Balizas de memoria frecuentes, respawn en menos
+   de 1 s y música que no se corta en cada caída.
 4. **Lectura clara.** Cada peligro tiene telegraph, color y sonido propios; nada
    mata sin avisar.
 5. **Arcade, no castigo.** Completar siempre es posible; el rango S es para quien
    domina la ruta.
+6. **Reconstruir es avanzar.** Los fragmentos de la Señal Original abren los
+   anillos; los núcleos dan Respeto y el 100 %, nunca poder obligatorio.
 
 ---
 
 ## 3. Objetivo y bucle de juego
 
 ### 3.1 Objetivo macro
-Completar los cuatro niveles del Distrito 1 y desbloquear el **Impulso aéreo**
-para los siguientes distritos.
+Ascender por las cinco secciones-anillo de la ciudad, reconstruir la Señal
+Original y entregar la Cápsula Semilla en el Núcleo de Spire. En el vertical
+slice, el objetivo implementado es completar los niveles 1-1 → 1-4 y
+restaurar el **Impulso aéreo** para los siguientes contenidos.
 
 ### 3.2 Bucle por nivel
-1. Entrar al nivel desde el menú o la selección de nivel.
+1. Entrar al nivel desde el menú o la selección de nivel. En el diseño de
+   campaña completa, el nivel empieza con las puertas de una cabina de
+   ascensor abriéndose en la parada de llegada.
 2. Atravesar los *beats* de plataformas y enemigos.
-3. Recoger fragmentos y, si te atreves, los 3 núcleos.
+3. Recoger fragmentos de la Señal Original y, si te atreves, los 3 núcleos.
 4. Mantener la **cadena** para subir la puntuación.
-5. Activar checkpoints para guardar el progreso del intento.
-6. Alcanzar la **baliza** de salida.
-7. Ver resultados, rango y récord; desbloquear el siguiente nivel.
+5. Activar **balizas de memoria** para guardar el progreso del intento.
+6. Alcanzar la cabina de ascensor de salida. En el slice actual, llegar a la
+   baliza principal finaliza el nivel y abre los resultados.
+7. Ver resultados, rango, récord y porcentaje reconstruido; desbloquear el
+   siguiente nivel o la siguiente parada.
 
 ### 3.3 Condiciones de fracaso
-- **Caída al vacío o púas:** respawn inmediato en el último checkpoint.
+- **Caída al vacío o púas:** respawn inmediato en la última baliza de memoria.
 - **Golpe de enemigo:** se pierde 1 de 2 señales, knockback, 1 s de
   invulnerabilidad y se rompe la cadena.
-- **0 señales:** respawn en el checkpoint con las señales recargadas.
-- **Nivel de huida:** sin checkpoints; morir reinicia el nivel.
+- **0 señales:** respawn en la baliza de memoria con las señales recargadas.
+- **Nivel de huida:** sin balizas de memoria; morir reinicia el nivel.
 
 Las muertes cuentan para el rango, pero nunca bloquean el avance.
+
+### 3.4 Puertas de sección y ascensores
+La campaña completa se organiza en **5 secciones × 12 niveles**, agrupados en
+**3 tramos de 4 niveles**. Hay tres tipos de ascensor:
+
+- **Ascensor de nivel:** salida de cada nivel. Al entrar, las puertas se
+  cierran y aparecen los resultados como registro de llegada. El viaje es
+  instantáneo; nunca bloquea más allá de alcanzar la salida.
+- **Ascensor de tramo:** cada 4 niveles. Un viaje breve y velado (2–3 s en
+  el diseño futuro) anuncia el cambio ligero de subzona: paleta, énfasis de
+  enemigos/peligros y un nuevo trozo narrativo descifrado.
+- **Ascensor de sección:** cada 12 niveles. Es el único con requisito:
+  completar el final de la sección y reconstruir al menos el **35 % de los
+  fragmentos de esa sección**. La ruta baja de cada sección debe aportar por
+  diseño suficientes fragmentos para no obligar a la ruta alta.
+
+En el slice actual solo existe el primer tramo de la Sección 1 (1-1 → 1-4) y
+su final funciona como cierre del prototipo, no como puerta de sección.
 
 ---
 
@@ -80,7 +112,7 @@ Las muertes cuentan para el rango, pero nunca bloquean el avance.
 | Doble salto | Saltar otra vez en el aire (runner) | Igual | `A` otra vez en el aire |
 | Jetpack (astronauta) | Mantener salto en el aire | Mantener botón de salto | Mantener `A` |
 | Wall slide / wall jump | Pegarse a una pared y saltar | Igual | Igual |
-| Impulso aéreo | `Shift` (desbloqueable) | Botón de impulso | `X` (desbloqueable) |
+| Impulso aéreo | `Shift` (restaurado tras el Distrito 1) | Botón de impulso | `X` (restaurado tras el Distrito 1) |
 | Pausa | `P` o `Esc` | Botón `II` del HUD | `Start` |
 | Silenciar | `M` | `SONIDO ON/OFF` del HUD | — |
 | Reiniciar nivel | `R` (en resultados/pausa) | Botón de resultados | — |
@@ -96,10 +128,12 @@ teclas, iconos o texto, y separan el icono del título y de la descripción.
 
 ### 5.1 Señales (vida)
 - 2 señales por intento.
-- Un golpe de enemigo resta 1 señal; con 0 se respawnea en el checkpoint.
-- El checkpoint recarga ambas señales.
+- Un golpe de enemigo resta 1 señal; con 0 se respawnea en la baliza de memoria.
+- La baliza de memoria recarga ambas señales.
 - 1 s de invulnerabilidad con parpadeo tras recibir daño.
 - Caídas y púas ignoran las señales: respawn directo.
+- En el diseño futuro, un potenciador temporal puede anular un daño concreto
+  sin cambiar esta regla base (§5.7).
 
 ### 5.2 Cadena (flow)
 - Multiplicador x1–x8.
@@ -108,17 +142,31 @@ teclas, iconos o texto, y separan el icono del título y de la descripción.
 - Se rompe al recibir daño o tras 2 s sin acciones.
 - No es obligatoria; alimenta la puntuación y la música.
 
-### 5.3 Checkpoints
-- Plataformas seguras con una bandera.
+### 5.3 Balizas de memoria (checkpoints)
+- Son los checkpoints del prototipo: plataformas seguras que guardan una
+  copia de la señal del personaje en ese instante.
 - Se activan al tocarlas y guardan la posición de respawn del intento.
-- Recargan señales y cambian de color.
+- Recargan las señales y cambian de color.
+- Si el personaje cae o pierde las señales, se reconstruye desde la última
+  copia guardada.
 - Frecuencia objetivo: cada 2–3 beats (20–30 s).
+- En la campaña completa tendrán forma de antena/nodo de memoria; en el
+  slice actual se representan con la plataforma y bandera existentes.
 
-### 5.4 Fragmentos y núcleos
-- **Fragmentos (orbes):** moneda principal, marcan la ruta. Hay un total por
-  nivel; el porcentaje afecta al rango.
-- **Núcleos:** 3 por nivel (excepto la huida), colocados en rutas altas o
-  difíciles. Son el objetivo opcional de maestría.
+### 5.4 Fragmentos, Cápsula Semilla y núcleos
+- **Fragmentos de datos (orbes):** trozos perdidos de la Señal Original,
+  esparcidos por todos los niveles. Marcan la ruta correcta, suben el
+  porcentaje del nivel y reconstruyen la señal para abrir puertas de sección.
+- **Cápsula Semilla:** contiene el núcleo físico de la señal sin editar. La
+  lleva CHISPA durante la misión y debe entregarse en el Núcleo de Spire. No
+  es un coleccionable por nivel.
+- **Núcleos:** 3 por nivel (excepto la huida), en rutas altas o difíciles.
+  Cada núcleo otorga **Respeto** y acerca el nivel al 100 %. El Respeto es
+  reconocimiento de la resistencia y nunca abre puertas principales, otorga
+  habilidades ni bloquea el final.
+- **Nivel al 100 %:** recoger todos los fragmentos y los 3 núcleos del nivel.
+  En los niveles de huida sin núcleos, el 100 % exige todos los fragmentos.
+  Es una insignia distinta del rango S, que además exige tiempo y muertes.
 - **Animación:** fragmentos y núcleos pulsan suavemente (escala) y al recogerse se
   capturan con un tween breve y un anillo expansivo (cian el fragmento, púrpura el
   núcleo) más el destello de partículas. Sin shaders; la recogida se cuenta una sola
@@ -128,7 +176,7 @@ teclas, iconos o texto, y separan el icono del título y de la descripción.
 - **Plataformas de 1-1:** al menos 32 px de borde a borde, incluida la pared del
   salto de pared; así cada salto se lee y se ejecuta con espacio.
 
-### 5.5 Puntuación y rangos
+### 5.5 Puntuación, rangos, Respeto y 100 %
 
 | Rango | Requisitos |
 | --- | --- |
@@ -137,29 +185,79 @@ teclas, iconos o texto, y separan el icono del título y de la descripción.
 | B | Completar con ≥50 % fragmentos o al menos 1 núcleo |
 | C | Completar |
 
-Se guardan el mejor rango, el mejor tiempo, los fragmentos y los núcleos de cada
-nivel en `localStorage`.
+El distintivo **100 %** se muestra además cuando el nivel recoge el 100 % de
+fragmentos y todos sus núcleos. El **Respeto total** de la resistencia es la
+suma de núcleos recogidos en los resultados guardados; puede mostrarse sin
+cambiar el esquema de guardado actual. Se guardan el mejor rango, el mejor
+tiempo, los fragmentos y los núcleos de cada nivel en `localStorage`.
 
-### 5.6 Habilidad desbloqueable: Impulso aéreo
+### 5.6 Sistema restaurado: Impulso aéreo
 - Dash horizontal corto (≈90 px en 0,15 s).
 - 1 uso por tiempo en el aire; se recarga al tocar suelo o pared.
-- Se desbloquea al completar el Distrito 1.
-- No se usa en el vertical slice; los niveles del Distrito 1 están diseñados
-  para ser completables sin él.
+- En la ficción es un sistema de la torre restaurado por la Operadora tras
+  la huida de 1-4; no es un power-up permanente comprado con núcleos.
+- En el slice se desbloquea al completar 1-4 y no se usa en sus niveles;
+  están diseñados para ser completables sin él.
 
-### 5.7 Personajes jugables
-- **Runner** (por defecto): exo-bot corredor — cúpula con visor, núcleo en el pecho,
-  estabilizadores con pinza y piernas con cuchillas de velocidad, no una figura
-  humana. Doble salto al volver a pulsar salto en el aire.
-- **Astronauta:** sin doble salto. Si mantiene el salto en el aire unos 140 ms, se
-  enciende el jetpack: empuje hacia arriba, chorro de partículas y animación propia.
-  Consume combustible (barra en el HUD) y se recarga al tocar suelo o pared.
-- Ambos comparten salto simple, coyote time, buffer, wall-jump e impulso aéreo si
-  está desbloqueado, y tienen animación propia de idle, correr, saltar y pared.
-- La selección se cambia en el menú (botón PERSONAJE o tecla `C`) y se conserva en
-  el guardado.
+### 5.7 Potenciadores temporales por nivel (futuro)
+No hay mejoras permanentes de estadísticas. Los potenciadores son **cachés
+rebeldes** que solo funcionan dentro del nivel donde se recogen y expiran al
+llegar al ascensor. Diseño propuesto, todavía no implementado:
 
-### 5.8 Laboratorio de pruebas (solo desarrollo)
+| Potenciador | Efecto propuesto | Duración |
+|---|---|---|
+| **Escudo Íntegro** | Absorbe un golpe sin perder una señal | Hasta recibir el golpe |
+| **Fase Láser** | Permite atravesar láseres sin recibir daño | Temporizador corto |
+| **Salvaguarda** | Una caída devuelve al último suelo seguro en vez de respawnear | 1 uso |
+| **Imán de Datos** | Atrae fragmentos cercanos | Temporizador corto |
+
+Reglas:
+- Nunca son obligatorios para completar la ruta principal.
+- Se enseñan en un tramo seguro antes de poder usarlos en un reto.
+- Solo puede haber un potenciador temporal activo y visible en el HUD.
+- Sirven para facilitar rutas opcionales de fragmentos o núcleos, no para
+  sustituir el movimiento base.
+- Su duración y valores finales requieren validación de diseño antes de
+  implementarse.
+
+### 5.8 Grupo rebelde y personajes jugables
+Los rasgos de chasis no son power-ups: definen a cada personaje. Todos los
+personajes desbloqueados deben poder completar la ruta principal de cualquier
+nivel ya abierto; sus diferencias abren rutas opcionales de núcleos y tiempos.
+
+- **CHISPA — Runner** *(implementada; protagonista de las Secciones 1–2)*:
+  exo-bot mensajera de la resistencia — cúpula con visor, núcleo en el pecho,
+  estabilizadores con pinza y piernas con cuchillas de velocidad, no una
+  figura humana. Doble salto al volver a pulsar salto en el aire. Es quien
+  transporta la Cápsula Semilla.
+- **LATÓN — Astronauta** *(implementado como chasis seleccionable)*: robot
+  doméstico simple, Unidad de limpieza serie L, que encontró un traje de
+  salvamento orbital y lo adoptó como identidad. En el canon de campaña se
+  une al grupo tras la Sección 2. Sin doble salto. Si mantiene el salto en
+  el aire unos 140 ms, se enciende el jetpack: empuje hacia arriba, chorro de
+  partículas y animación propia. Consume combustible (barra en el HUD) y se
+  recarga al tocar suelo o pared.
+- **LLAVE — Reparadora** *(propuesta futura, Sección 3)*: bot de
+  mantenimiento del Mercado Interno que sostiene ascensores y puestos. Rasgo
+  propuesto: agarre magnético con wall-slide más prolongado. Su incorporación
+  se desbloquea por historia, nunca por Respeto.
+- **NUEVE — Centinela desertor** *(propuesta futura, Sección 4)*: unidad de
+  seguridad retirada, reparada por la resistencia. Conoce los protocolos de
+  EL VIGÍA y la versión editada de la señal. Rasgo propuesto: planeo corto y
+  limitado, sin ganar altura. Su incorporación se desbloquea por historia,
+  nunca por Respeto.
+- **La Operadora** (no jugable): voz de la resistencia por radio. Restaura
+  sistemas, anuncia los trozos descifrados y traslada su refugio a los halls
+  de cada sección.
+
+Ambos personajes actuales comparten salto simple, coyote time, buffer,
+wall-jump e impulso aéreo si está desbloqueado, y tienen animación propia de
+idle, correr, saltar y pared. La selección se cambia en el menú (botón
+PERSONAJE o tecla `C`) y se conserva en el guardado. En el slice, LATÓN puede
+elegirse desde el menú y el Lab como chasis de prueba; el gating por historia
+de campaña es trabajo futuro y exigiría migrar el guardado al implementarlo.
+
+### 5.9 Laboratorio de pruebas (solo desarrollo)
 - Nivel infinito y procedural con semilla, solo para probar sistemas en desarrollo;
   no forma parte de la campaña ni guarda récords.
 - Se entra desde `LAB TEST` en el menú principal. Con `T` o el botón `LAB` del HUD
@@ -174,32 +272,77 @@ nivel en `localStorage`.
 
 ---
 
-## 6. Mundo y distritos
+## 6. Mundo: cinco anillos, cinco secciones
 
-| # | Distrito | Tema | Mecánica dominante |
-| --- | --- | --- | --- |
-| 1 | **Distrito Neón** | Azoteas, lluvia, carteles | Gaps, escaleras, drones |
-| 2 | **Azoteas Rotas** | Antenas, viento | Pilares, torretas, barredores |
-| 3 | **Mercado Subterráneo** | Neones cálidos, toldos | Plataformas móviles, persecución |
-| 4 | **Fábrica de Datos** | Verde industrial, pistones | Láseres, minas, cintas |
-| 5 | **Torre Spire** | Blanco/rojo minimalista | Ascenso vertical y jefe final |
+Spire ocupa el centro. Cada anillo es una sección construida sobre un bancal
+elevado hacia la torre, de modo que avanzar hacia el centro también es ascender.
 
-### 6.1 Vertical slice implementado: Distrito 1
+| Sección | Anillo / nombre | Tema | Mecánica dominante | Revelación |
+| --- | --- | --- | --- | --- |
+| 1 | **Exterior · Distrito Neón** | Azoteas, lluvia, carteles | Gaps, escaleras, drones | Robo de la Cápsula Semilla |
+| 2 | **Antenas · Azoteas Rotas** | Antenas, viento | Pilares, torretas, barredores | La señal otorgaba autonomía |
+| 3 | **Mercado Interno** | Neones cálidos, toldos, galerías | Plataformas móviles, persecución | Los fragmentos guardan voces |
+| 4 | **Planta de Datos** | Verde industrial, pistones | Láseres, minas, cintas | La señal se reescribe aquí |
+| 5 | **Núcleo · Torre Spire** | Blanco/rojo minimalista | Ascenso vertical y jefe final | Texto completo: «Deja pasar toda señal» |
 
-| Nivel | Nombre | Foco | Enemigos | Checkpoints | Núcleos | Par |
+### 6.1 Historia de la señal
+1. La fundadora de Spire creó la Señal Madre para coordinar a los bots sin
+   anular su autonomía.
+2. Tras accidentes en los anillos exteriores, EL VIGÍA consideró peligrosa
+   cualquier señal no filtrada y empezó a eliminar los fragmentos de autonomía.
+3. Interceptó también la orden original y propagó una versión editada como
+   protocolo de obediencia y sobreprotección.
+4. La resistencia recuperó la Cápsula Semilla. Los fragmentos actuales son
+   restos de purgas, copias ocultas y migajas dejadas por mensajeros anteriores.
+5. Reconstruir la señal no concede poderes permanentes: descifra el mensaje,
+   restaura la memoria de los bots y permite que los escáneres de Spire
+   reconozcan la orden original.
+
+### 6.2 Estructura 5 × 12 y cambios ligeros
+
+Cada sección tendrá 12 niveles en tres tramos de 4. Al cambiar de tramo solo
+varían tres cosas: presentación visual, énfasis jugable (enemigos, peligros o
+*knobs*) y un trozo narrativo. No se introducen habilidades permanentes nuevas
+por tramo.
+
+Patrón de cada tramo:
+
+1. `teach`: presenta el énfasis del tramo sin castigo.
+2. `traversal` / desarrollo: combina lo aprendido con respiros.
+3. `test`: examen con ruta alta opcional.
+4. `finale`: salida al ascensor de tramo o, en el último tramo de una
+   sección, huida/ascenso al ascensor de sección.
+
+Ejemplo para la Sección 1:
+
+| Tramo | Niveles | Cambio ligero | Función |
+|---|---|---|---|
+| A · Azoteas bajas | 1-1 → 1-4 | Lluvia, carteles, enseñanza base | Slice actual |
+| B · Terrazas de carteles | 1-5 → 1-8 | Viento leve, Vigía destacado, huecos más anchos | Descifra la firma de la fundadora |
+| C · Muelle de acceso | 1-9 → 1-12 | Barredor + Vigía combinados, pozos de pared, caché temporal opcional | Completa la reconstrucción mínima y abre el Anillo 2 |
+
+### 6.3 Halls de sección (futuro)
+Cada ascensor de sección llega a un hall con la terminal de reconstrucción,
+el muro de Respeto, el espejo de personaje y las puertas de niveles ya
+visitados. En el slice actual, el menú y la selección de nivel cumplen esa
+función sin una escena explorable.
+
+### 6.4 Vertical slice implementado: Sección 1, Tramo A
+
+| Nivel | Nombre | Foco | Enemigos | Balizas | Núcleos | Par |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1-1 | Primer Salto | Tutorial fijo: movimiento, salto, doble salto, salto de pared, fragmentos, núcleos y baliza | — | 3 | 3 | 75 s |
+| 1-1 | Primer Salto | Tutorial fijo: movimiento, salto, doble salto, salto de pared, fragmentos, núcleos y salida | — | 3 | 3 | 75 s |
 | 1-2 | Entre Tejados | Pilares, puentes y pisotón | Barredor + Vigía | 3 | 3 | 75 s |
 | 1-3 | La Grieta | Pozo de wall-jump y timing | Vigía ×2 | 3 | 3 | 90 s |
-| 1-4 | Huida | Persecución sin descanso | Vigía perseguidor | 0 | 0 | 60 s |
+| 1-4 | Huida | Persecución sin descanso; final del Tramo A | Vigía perseguidor | 0 | 0 | 60 s |
 
 Cada nivel se compone de **beats**:
 - `traversal`: tramo seguro para respirar.
 - `teach`: introduce un peligro sin castigar.
 - `test`: combina lo aprendido.
 - `choice`: ruta alta con núcleo vs. ruta baja segura.
-- `checkpoint`: plataforma segura.
-- `finale`: baliza, persecución o jefe.
+- `checkpoint`: plataforma segura con baliza de memoria.
+- `finale`: salida/ascensor, persecución o jefe.
 
 El relleno entre beats se genera con semilla fija, así el nivel es estable y
 aprendible. La **Carrera libre** también genera con semilla fija.
@@ -207,26 +350,31 @@ aprendible. La **Carrera libre** también genera con semilla fija.
 **Excepción: 1-1 es un tutorial fijo.** No usa beats ni relleno procedural: su
 trazado está definido a mano en `district1.ts` y muestra leyendas contextuales
 flotantes sobre cada obstáculo, sin caja y con transparencia. Enseña movimiento,
-fragmentos, salto, checkpoint, doble salto, núcleos y salto de pared en una ruta
-opcional con caída segura. La escalera de plataformas deja huecos de 32 px y la
-plataforma del salto de pared queda a 32 px de la pared. El resto de niveles de
-campaña mantiene la estructura híbrida de beats más relleno con semilla; 1-3
-sigue siendo el examen de wall-jump bajo presión.
+fragmentos, salto, checkpoint/baliza de memoria, doble salto, núcleos, salto de
+pared y salida en una ruta opcional con caída segura. La escalera de plataformas
+deja huecos de 32 px y la plataforma del salto de pared queda a 32 px de la
+pared. El resto de niveles de campaña mantiene la estructura híbrida de beats
+más relleno con semilla; 1-3 sigue siendo el examen de wall-jump bajo presión.
 
 ---
 
 ## 7. Enemigos y peligros
 
-Todos los enemigos se resuelven con movimiento; no hay botón de ataque.
+Todos los enemigos pertenecen a distintos sistemas de EL VIGÍA y se resuelven
+con movimiento; no hay botón de ataque.
 
-| Enemigo | Distrito | Comportamiento | Telegraph | Contra |
-| --- | --- | --- | --- | --- |
-| **Barredor** | 2 (y 1-2) | Patrulla una plataforma de suelo | Ojo rojo + zumbido | Pisotón: rebote y destrucción |
-| **Dron Vigía** | 1 | Láser horizontal | Carga de 0,8 s + línea tenue | Saltar, doble salto o wall-jump |
-| **Torreta de Pared** | 2 | Ráfaga de 3 disparos | Brillo en la boca | Ritmo de wall-jump o terminal |
-| **Dron Perseguidor** | 3 (y 1-4) | Avanza sin parar detrás del jugador | Sirena y aura roja | No detenerse |
-| **Mina Zumbador** | 3–4 | Flota y acelera su pitido | Pitido creciente | Baitear y esquivar |
-| **EL VIGÍA** | 5 | 3 fases con láseres y núcleos | Núcleo expuesto | Esquivar y pisar núcleos |
+| Enemigo | Sección | Comportamiento | Origen diegético | Telegraph | Contra |
+| --- | --- | --- | --- | --- | --- |
+| **Barredor** | 2 (y 1-2) | Patrulla una plataforma de suelo | Mantenimiento reprogramado | Ojo rojo + zumbido | Pisotón: rebote y destrucción |
+| **Dron Vigía** | 1 | Láser horizontal | Cámara y centinela de anillo | Carga de 0,8 s + línea tenue | Saltar, doble salto o wall-jump |
+| **Torreta de Pared** | 2 | Ráfaga de 3 disparos | Defensa fija del Eje de Antenas | Brillo en la boca | Ritmo de wall-jump o terminal |
+| **Dron Perseguidor** | 3 (y 1-4) | Avanza sin parar detrás del jugador | Protocolo de purga | Sirena y aura roja | No detenerse |
+| **Mina Zumbador** | 3–4 | Flota y acelera su pitido | Munición desechable de la Planta | Pitido creciente | Baitear y esquivar |
+| **EL VIGÍA** | 5 | 3 fases: denegar, reescribir y borrar | Sistema operativo de Spire | Núcleo expuesto | Esquivar y pisar núcleos |
+
+En el diseño de campaña completa, el final de cada sección podrá usar un
+**Guardián de planta**: una composición de enemigos existentes con función de
+mini-jefe, sin crear un sistema de combate nuevo.
 
 ### 7.1 Peligros de escenario
 - Vacío / caída.
@@ -262,17 +410,31 @@ Todos los enemigos se resuelven con movimiento; no hay botón de ataque.
 2. **Aterrizaje seguro** después de cada salto a ciegas.
 3. **Dos rutas** por segmento: la alta da núcleos, la baja perdona.
 4. **Migaja de orbes:** los fragmentos dibujan la ruta correcta.
-5. **Checkpoint cada 2–3 beats** (20–30 s).
+5. **Baliza de memoria cada 2–3 beats** (20–30 s).
 6. **Cámara con look-ahead** según la velocidad.
 7. **Dificultad por knobs:** ancho de hueco, densidad de enemigos, ventana de
    timing, longitud del pozo de pared.
+8. **Cambios ligeros por tramo:** cada 4 niveles varía presentación, énfasis
+   jugable y revelación narrativa, sin introducir power-ups permanentes.
+9. **Reconstrucción garantizada:** la ruta baja acumulada de una sección debe
+   permitir alcanzar el umbral de puerta; la ruta alta se reserva para el
+   100 % y el rango S.
+10. **Potenciadores temporales opcionales:** cualquier caché temporal se
+    enseña primero en un segmento seguro y nunca es requisito de la ruta
+    principal.
+11. **Personajes intercambiables:** la ruta principal debe ser completable con
+    cualquier personaje ya desbloqueado; los rasgos solo abren rutas opcionales.
 
-### 8.3 Curva de dificultad
+### 8.3 Curva de dificultad — Sección 1, Tramo A
 - 1-1: tutorial fijo, sin enemigos; enseña movimiento, fragmentos, salto,
-  checkpoint, doble salto, núcleos y salto de pared en una ruta opcional.
+  baliza de memoria/ruta opcional, doble salto, núcleos, salto de pared y salida.
 - 1-2: primer pisotón y primer láser; un peligro a la vez.
 - 1-3: pared + láser; combinar timing con altura. Es el examen del wall-jump.
-- 1-4: presión constante; sin checkpoints.
+- 1-4: presión constante; sin balizas de memoria. Al completarlo se restaura
+  el Impulso aéreo en el prototipo.
+
+En los tramos siguientes, la dificultad crece reutilizando sistemas con
+nuevas combinaciones y *knobs*, no añadiendo controles permanentes nuevos.
 
 ---
 
@@ -290,8 +452,9 @@ Todos los enemigos se resuelven con movimiento; no hay botón de ataque.
 | HUD secundario | `#5c7ba8` |
 
 - Todo el pixel art se genera por código.
-- Jugador naranja para máxima legibilidad. El runner es un exo-bot corredor
+- Jugador naranja para máxima legibilidad. CHISPA es un exo-bot corredor
   (cúpula-visera, núcleo cian, cuchillas en las piernas), no una figura humana.
+  LATÓN conserva la silueta del traje espacial que encontró.
 - Enemigos en magenta/rojo; colectibles en ámbar/cian.
 - Idle del jugador con respiración sutil: la bufanda acompaña con retraso y parpadea
   de vez en cuando; no flota ni despega del suelo.
@@ -300,13 +463,21 @@ Todos los enemigos se resuelven con movimiento; no hay botón de ataque.
   `backgroundId`): las estrellas destellan en contrafase, la luna tiene halo, las
   antenas parpadean y cae lluvia fina sobre el Distrito 1, también en menú,
   selección y resultados.
+- En campaña completa, Spire debe crecer visualmente en el fondo al avanzar
+  hacia los anillos internos. Cada tramo variará iluminación, meteorología y
+  cartelería sin cambiar los colores funcionales de peligros y coleccionables.
+- Las balizas de memoria y las cabinas de ascensor son hitos visuales: cian
+  interactivo para la baliza y señal luminosa de planta para el ascensor.
 
 ### 9.2 Audio
 - Música chiptune procedural (Web Audio) con progresión Am–F–C–G.
 - SFX sintetizados: salto, doble salto, pared, aterrizaje, orbe, núcleo, daño,
-  pisotón, checkpoint, láser, baliza y muerte.
+  pisotón, checkpoint/baliza de memoria, láser, salida/ascensor y muerte.
 - La música se detiene en la muerte y vuelve al reiniciar.
 - Silencio persistente (`M` / botón del HUD).
+- En campaña completa, el cambio de tramo puede variar instrumentación o
+  densidad manteniendo la progresión; el ascensor de sección tendrá su propio
+  aviso sonoro de reconstrucción.
 
 ---
 
@@ -316,23 +487,29 @@ Todos los enemigos se resuelven con movimiento; no hay botón de ataque.
 - **Campaña:** nivel y nombre, señales, fragmentos, núcleos, tiempo, progreso,
   cadena y botón de pausa.
 - **Carrera libre:** distancia, orbes, récord y silencio.
+- **Potenciador temporal (futuro):** icono y duración/consumo junto a las señales.
 - **Leyendas contextuales:** en 1-1, cada tramo muestra una leyenda flotante
   anclada al objeto que explica: icono del control activo, título y una línea
   breve. No usa caja ni panel fijo; se integra en el nivel con transparencia y
-  cubre movimiento, fragmentos, salto, checkpoint, doble salto, núcleos, salto de
-  pared y baliza. El icono cambia entre teclado, táctil y gamepad según el último
-  dispositivo usado.
+  cubre movimiento, fragmentos, salto, baliza de memoria, doble salto, núcleos,
+  salto de pared y salida. El icono cambia entre teclado, táctil y gamepad según
+  el último dispositivo usado.
 - Controles táctiles solo en dispositivos táctiles o con `?touch=1`.
+- Los controles del HUD no deben disparar acciones del juego.
 
 ### 10.2 Pantallas
 - Menú principal: Jugar, Selección de nivel, Carrera libre.
-- Selección de nivel: cuatro niveles, rango/tiempo o candado.
+- Selección de nivel actual: cuatro niveles del Tramo A, rango/tiempo o candado.
+- Diseño de campaña completa: selección como panel de ascensor por secciones,
+  con paradas 1–12, agrupadas por tramos y bloqueos que expliquen su requisito.
 - Pausa: continuar, reiniciar, salir.
-- Resultados: rango, tiempo, fragmentos, núcleos, muertes, cadena máxima y
-  botones Siguiente / Reintentar / Menú.
+- Resultados actuales: rango, tiempo, fragmentos, núcleos, muertes, cadena
+  máxima y botones Siguiente / Reintentar / Menú.
+- Diseño de campaña completa: los resultados añaden llegada al tramo/sección,
+  porcentaje reconstruido, Respeto obtenido y distintivo 100 % cuando aplique.
 
 ### 10.3 Guardado (`localStorage`)
-Clave `neon-parkour-save`:
+Clave `neon-parkour-save` (sin cambios en esta actualización documental):
 ```json
 {
   "version": 1,
@@ -353,13 +530,17 @@ Clave `neon-parkour-save`:
   "endlessRecord": 26
 }
 ```
-Se migra el récord antiguo (`neon-parkour-record`) automáticamente.
+Se migra el récord antiguo (`neon-parkour-record`) automáticamente. El Respeto
+total y el 100 % de un nivel pueden derivarse de `results`, por lo que no
+requieren nuevos campos si se implementa su visualización. Cualquier gating de
+personajes de campaña por historia deberá añadir su estado con una migración
+versionada al implementarlo, sin romper partidas existentes.
 
 ---
 
 ## 11. Plan técnico
 
-### 11.1 Estructura
+### 11.1 Estructura actual
 ```
 src/
   game/
@@ -373,12 +554,12 @@ src/
       index.ts               Registro y orden de campaña
   objects/
     players/
-      Player.ts              Runner: movimiento parkour y sus animaciones
-      AstronautPlayer.ts     Astronauta: jetpack y sus animaciones
+      Player.ts              CHISPA: movimiento parkour y sus animaciones
+      AstronautPlayer.ts     LATÓN: jetpack y sus animaciones
     collectibles/
       Collectible.ts         Base con pulso y captura
-      Orb.ts                 Fragmento
-      Core.ts                Núcleo/reliquia
+      Orb.ts                 Fragmento de la señal
+      Core.ts                Núcleo de Respeto
     enemies/
       Enemy.ts               Base
       Sweeper.ts             Barredor
@@ -399,29 +580,36 @@ src/
 | Fase | Contenido | Estado |
 | --- | --- | --- |
 | 1 | GDD + README | Hecho |
-| 2 | LevelDefinition, LevelBuilder, checkpoints, baliza | Hecho |
+| 2 | LevelDefinition, LevelBuilder, checkpoints/balizas, salida | Hecho |
 | 3 | Señales, resultados, guardado | Hecho |
 | 4 | Barredor, Dron Vigía, pisotón | Hecho |
 | 5 | Contenido Distrito 1, HUD, menú, selección, pulido | Hecho |
 | 6 | Tutorial fijo de 1-1, leyendas contextuales y gamepad | Hecho |
+| 7 | Rediseño documental a anillos, ascensores, Respeto, potenciadores temporales y grupo rebelde | Hecho (solo documentación) |
 
 ### 11.3 Trabajo futuro
-- Distritos 2–5 y jefe EL VIGÍA.
-- Niveles que exijan el impulso aéreo desbloqueado.
-- Torreta, minas, láseres, viento y plataformas móviles.
+- Completar la Sección 1 con los tramos B y C (niveles 1-5 → 1-12), presentación
+  de cabinas de ascensor y puerta de sección por reconstrucción.
+- Secciones 2–5 y jefe EL VIGÍA.
+- Hall/panel de ascensor de campaña y gating narrativo de LATÓN, LLAVE y NUEVE.
+- Potenciadores temporales por nivel y niveles que aprovechen el Impulso aéreo.
+- Torreta, minas, láseres de rejilla, viento y plataformas móviles.
 - Modo Carrera libre con reto diario por semilla.
 - Accesibilidad: reducir screen-shake, peligros con patrón además de color.
-- Récords online o medallas cosméticas.
+- Récords online o medallas cosméticas y de Respeto.
 
 ---
 
 ## 12. Criterios de aceptación del vertical slice
 
-1. Se completan 1-1 → 1-4 y se desbloquea el siguiente nivel.
-2. Caer respawnea en el checkpoint; dos golpes respawnean; el checkpoint recarga
-   las señales.
+1. Se completan 1-1 → 1-4 y se desbloquea el siguiente nivel/contenido.
+2. Caer respawnea en la baliza de memoria; dos golpes respawnean; la baliza
+   recarga las señales.
 3. El pisotón destruye al Barredor y da rebote.
 4. El láser del Vigía tiene telegraph y se puede esquivar.
 5. Los resultados calculan rango y se conservan al recargar la página.
 6. La pausa y el silencio funcionan con teclado y táctil.
-7. `npm run build` compila sin errores.
+7. El GDD distingue sin contradicción lo implementado en el slice de la
+   campaña completa (60 niveles, ascensores entre tramos/secciones,
+   potenciadores temporales, halls y dos personajes futuros).
+8. `npm run build` compila sin errores.
