@@ -141,7 +141,7 @@ export class ResultsScene extends Phaser.Scene {
       this,
       GAME_WIDTH / 2,
       204,
-      nextLevelId ? 'SIGUIENTE NIVEL ▶' : 'VOLVER AL MENÚ',
+      nextLevelId ? 'SIGUIENTE NIVEL ▶' : 'VER SECCIÓN 1 ▶',
       () => this.goNext(),
       { size: 11 },
     )
@@ -170,7 +170,7 @@ export class ResultsScene extends Phaser.Scene {
         259,
         nextLevelId
           ? 'ENTER: SIGUIENTE   ·   R: REINTENTAR   ·   ESC: MENÚ'
-          : 'ENTER: MENÚ   ·   R: REINTENTAR   ·   ESC: MENÚ',
+          : 'ENTER: SECCIÓN 1   ·   R: REINTENTAR   ·   ESC: MENÚ',
         {
           fontFamily: UI_FONT,
           fontSize: '7px',
@@ -204,7 +204,7 @@ export class ResultsScene extends Phaser.Scene {
       return
     }
 
-    this.scene.start('MenuScene')
+    this.scene.start('SectionHallScene', { sectionId: 1 })
   }
 
   private retry(): void {

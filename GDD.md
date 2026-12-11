@@ -98,8 +98,10 @@ La campaña completa se organiza en **5 secciones × 12 niveles**, agrupados en
   fragmentos de esa sección**. La ruta baja de cada sección debe aportar por
   diseño suficientes fragmentos para no obligar a la ruta alta.
 
-En el slice actual solo existe el primer tramo de la Sección 1 (1-1 → 1-4) y
-su final funciona como cierre del prototipo, no como puerta de sección.
+En el slice actual solo existen los niveles 1-1 → 1-4. El acceso ya usa un
+mapa de anillos y un hall/panel estático de la Sección 1 con 12 paradas; las
+paradas 1-5 → 1-12 se muestran como futuras. El final de 1-4 funciona como
+cierre del prototipo, no como puerta de sección de campaña.
 
 ---
 
@@ -317,15 +319,20 @@ Ejemplo para la Sección 1:
 
 | Tramo | Niveles | Cambio ligero | Función |
 |---|---|---|---|
-| A · Azoteas bajas | 1-1 → 1-4 | Lluvia, carteles, enseñanza base | Slice actual |
+| A · Azoteas bajas | 1-1 → 1-4 | Carteles, enseñanza base | Slice actual |
 | B · Terrazas de carteles | 1-5 → 1-8 | Viento leve, Vigía destacado, huecos más anchos | Descifra la firma de la fundadora |
 | C · Muelle de acceso | 1-9 → 1-12 | Barredor + Vigía combinados, pozos de pared, caché temporal opcional | Completa la reconstrucción mínima y abre el Anillo 2 |
 
-### 6.3 Halls de sección (futuro)
-Cada ascensor de sección llega a un hall con la terminal de reconstrucción,
-el muro de Respeto, el espejo de personaje y las puertas de niveles ya
-visitados. En el slice actual, el menú y la selección de nivel cumplen esa
-función sin una escena explorable.
+### 6.3 Acceso por mapa y halls de sección
+El mapa de anillos representa la ciudad como un anfiteatro ovalado en
+perspectiva: terrazas concéntricas, edificios sobre cada anillo, Spire elevada
+en el centro y avenidas radiales con puertas entre anillos. Solo la Sección 1
+está habilitada en el slice. Su puerta abre un hall/panel
+estático de ascensor con las 12 paradas agrupadas en tramos A/B/C. Las
+paradas existentes respetan el guardado; `1-5` → `1-12` aparecen como
+próximas. El tutorial `1-1` no se modifica y se lanza desde esa vista. Un
+hall caminable con terminal, muro de Respeto y espejo de personaje queda
+como evolución futura.
 
 ### 6.4 Vertical slice implementado: Sección 1, Tramo A
 
@@ -503,10 +510,12 @@ nuevas combinaciones y *knobs*, no añadiendo controles permanentes nuevos.
 - Los controles del HUD no deben disparar acciones del juego.
 
 ### 10.2 Pantallas
-- Menú principal: Jugar, Selección de nivel, Carrera libre.
-- Selección de nivel actual: cuatro niveles del Tramo A, rango/tiempo o candado.
-- Diseño de campaña completa: selección como panel de ascensor por secciones,
-  con paradas 1–12, agrupadas por tramos y bloqueos que expliquen su requisito.
+- Menú principal: Jugar, Mapa de anillos, Carrera libre.
+- Mapa de anillos: ciudad ovalada en perspectiva con terrazas concéntricas,
+  Spire elevada, avenidas radiales y puertas entre anillos; solo la Sección 1
+  está abierta.
+- Hall de la Sección 1: panel de ascensor con paradas 1–12 agrupadas A/B/C;
+  las existentes muestran rango/tiempo o candado y las futuras, Próximamente.
 - Pausa: continuar, reiniciar, salir.
 - Resultados actuales: rango, tiempo, fragmentos, núcleos, muertes, cadena
   máxima y botones Siguiente / Reintentar / Menú.
@@ -560,6 +569,7 @@ src/
       types.ts               Tipos de nivel, beats y layouts fijos
       district1.ts           Definición de los 4 niveles
       index.ts               Registro y orden de campaña
+      sections.ts            Secciones, slots y estados de acceso
   objects/
     players/
       Player.ts              CHISPA: movimiento parkour y sus animaciones
@@ -588,7 +598,8 @@ src/
   scenes/
     BootScene.ts
     MenuScene.ts
-    LevelSelectScene.ts
+    LevelSelectScene.ts      Mapa de anillos
+    SectionHallScene.ts      Hall/panel de la Sección 1
     GameScene.ts
     TestMenuScene.ts         Menú del laboratorio de pruebas
     UIScene.ts
@@ -605,12 +616,13 @@ src/
 | 6 | Tutorial fijo de 1-1, leyendas contextuales y gamepad | Hecho |
 | 7 | Rediseño documental a anillos, ascensores, Respeto, potenciadores temporales y grupo rebelde | Hecho (solo documentación) |
 | 8 | Refactor de bloques independientes: contexto, fábricas, registros, HUD e input desacoplados | Hecho |
+| 9 | Acceso Sección 1 por mapa de anillos y hall/panel de 12 paradas | Hecho |
 
 ### 11.3 Trabajo futuro
 - Completar la Sección 1 con los tramos B y C (niveles 1-5 → 1-12), presentación
   de cabinas de ascensor y puerta de sección por reconstrucción.
 - Secciones 2–5 y jefe EL VIGÍA.
-- Hall/panel de ascensor de campaña y gating narrativo de LATÓN, LLAVE y NUEVE.
+- Hall caminable de campaña y gating narrativo de LATÓN, LLAVE y NUEVE.
 - Potenciadores temporales por nivel y niveles que aprovechen el Impulso aéreo.
 - Torreta, minas, láseres de rejilla, viento y plataformas móviles.
 - Modo Carrera libre con reto diario por semilla.

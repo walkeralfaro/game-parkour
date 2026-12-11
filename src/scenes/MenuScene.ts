@@ -105,7 +105,7 @@ export class MenuScene extends Phaser.Scene {
       this,
       GAME_WIDTH / 2,
       182,
-      'SELECCIÓN DE NIVEL',
+      'MAPA DE ANILLOS',
       () => this.openLevelSelect(),
       { size: 10, color: '#cfe8ff' },
     )
@@ -143,7 +143,7 @@ export class MenuScene extends Phaser.Scene {
       .setDepth(10)
 
     this.add
-      .text(GAME_WIDTH / 2, 254, 'ESPACIO: JUGAR   ·   2: NIVELES   ·   3: LIBRE   ·   C: PERSONAJE   ·   M: SONIDO', {
+      .text(GAME_WIDTH / 2, 254, 'ESPACIO: JUGAR   ·   2: MAPA   ·   3: LIBRE   ·   C: PERSONAJE   ·   M: SONIDO', {
         fontFamily: UI_FONT,
         fontSize: '7px',
         color: '#3d5578',

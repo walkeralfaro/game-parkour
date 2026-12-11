@@ -1,7 +1,7 @@
 ---
 feature: "section1-hall-level-access"
 title: "Acceso a niveles de la Sección 1"
-status: proposed
+status: approved
 version: 1
 created: "2026-12-11"
 updated: "2026-12-11"

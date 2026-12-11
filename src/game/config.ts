@@ -5,6 +5,7 @@ import { MenuScene } from '../scenes/MenuScene'
 import { GameScene } from '../scenes/GameScene'
 import { UIScene } from '../scenes/UIScene'
 import { LevelSelectScene } from '../scenes/LevelSelectScene'
+import { SectionHallScene } from '../scenes/SectionHallScene'
 import { ResultsScene } from '../scenes/ResultsScene'
 import { TestMenuScene } from '../scenes/TestMenuScene'
 
@@ -36,5 +37,14 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
     activePointers: 3,
     gamepad: true,
   },
-  scene: [BootScene, MenuScene, LevelSelectScene, GameScene, UIScene, ResultsScene, TestMenuScene],
+  scene: [
+    BootScene,
+    MenuScene,
+    LevelSelectScene,
+    SectionHallScene,
+    GameScene,
+    UIScene,
+    ResultsScene,
+    TestMenuScene,
+  ],
 }

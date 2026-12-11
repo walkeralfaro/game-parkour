@@ -1,7 +1,7 @@
 ---
 feature: "section1-hall-level-access"
 title: "Acceso a niveles de la Sección 1"
-status: proposed
+status: done
 version: 1
 spec: spec.md
 spec_version: 1
@@ -9,8 +9,8 @@ tasks: tasks.md
 tasks_version: 1
 created: "2026-12-11"
 updated: "2026-12-11"
-approved: null
-approved_by: null
+approved: true
+approved_by: "user"
 ---
 
 # Acceso a niveles de la Sección 1 — Diseño y plan
@@ -130,6 +130,6 @@ Mitigación: parrilla 3×4, guarda `exists`, foco único por índice, limpieza p
 
 ## 7. Aprobación
 
-- [ ] El usuario revisó `spec.md`, este plan y `tasks.md`.
-- [ ] Alcance y decisiones cerrados; versiones fijadas en la metadata.
-- [ ] Solo entonces: `status: approved`, `approved`, `approved_by`, `updated`.
+- [x] El usuario revisó `spec.md`, este plan y `tasks.md` (opción C aprobada).
+- [x] Alcance y decisiones cerrados; versiones fijadas en la metadata.
+- [x] `status: approved`, `approved: true`, `approved_by: user`, `updated: 2026-12-11`.

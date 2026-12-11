@@ -102,6 +102,7 @@ src/
       types.ts                Tipos de niveles, beats y layouts fijos
       district1.ts            Los 4 niveles del Distrito 1
       index.ts                Registro y orden de campaña
+      sections.ts             Secciones, slots y estados de acceso
   objects/
     players/
       Player.ts               Runner: movimiento parkour y animaciones
@@ -130,7 +131,8 @@ src/
   scenes/
     BootScene.ts              Genera texturas
     MenuScene.ts              Menú principal
-    LevelSelectScene.ts       Selección de nivel
+    LevelSelectScene.ts       Mapa de anillos
+    SectionHallScene.ts       Hall/panel de la Sección 1
     GameScene.ts              Partida, objetivos y resultados
     TestMenuScene.ts          Menú del laboratorio de pruebas
     UIScene.ts                HUD y controles táctiles
@@ -161,7 +163,7 @@ Vertical slice del Distrito 1 completo:
 - Leyendas contextuales flotantes en 1-1, adaptadas a teclado, táctil y gamepad,
   con presentación de fragmentos, núcleos y salto de pared.
 - Barredor pisoteable y Dron Vigía con láser telegrafiado.
-- HUD de campaña, menú, selección de nivel y pausa.
+- HUD de campaña, menú, mapa de anillos, hall de la Sección 1 y pausa.
 - Carrera libre conservada.
 - Animaciones pulidas: idle con respiración y parpadeo, fragmentos y núcleos con
   pulso y captura animada, y fondo nocturno ambientado (luna menguante con
