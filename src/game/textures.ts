@@ -110,9 +110,11 @@ function drawRunner(ctx: CanvasRenderingContext2D, pose: RunnerPose): void {
   const SC = COLORS.scarf
 
   // Antena, alerón trasero y cinta de energía
-  rect(ctx, 2, 0, 1, 2, G)
-  rect(ctx, 2, 0, 1, 1, CORE)
+  rect(ctx, 2, 0, 1, 3, G)
+  rect(ctx, 2, 0, 1, 2, CORE)
   rect(ctx, 0, 5, 2, 3, G)
+  rect(ctx, 0, 8, 3, 1, SC)
+  rect(ctx, 0, 9, 2, 1, COLORS.scarfLight)
   if (pose === 'run0' || pose === 'jump' || pose === 'blink') {
     rect(ctx, 0, 6, 2, 1, CORE)
     rect(ctx, 0, 7, 1, 1, SC)
@@ -128,9 +130,9 @@ function drawRunner(ctx: CanvasRenderingContext2D, pose: RunnerPose): void {
   rect(ctx, 3, 1 - lift, 7, 6, P)
   rect(ctx, 3, 1 - lift, 7, 1, L)
   rect(ctx, 3, 3 - lift, 1, 3, G)
-  rect(ctx, 5, 3 - lift, 4, 2, COLORS.visor)
+  rect(ctx, 4, 3 - lift, 6, 3, COLORS.visor)
   if (pose !== 'blink') {
-    rect(ctx, 7, 4 - lift, 2, 1, CORE)
+    rect(ctx, 8, 4 - lift, 2, 1, CORE)
   }
 
   // Torso con núcleo en el pecho
@@ -138,8 +140,9 @@ function drawRunner(ctx: CanvasRenderingContext2D, pose: RunnerPose): void {
   rect(ctx, 3, 7 - lift, 7, torsoHeight, P)
   rect(ctx, 3, 7 - lift, 2, torsoHeight, L)
   rect(ctx, 4, 12, 5, 2, D)
-  rect(ctx, 6, 9 - lift, 1, 2, CORE)
-  rect(ctx, 5, 10 - lift, 3, 1, CORE)
+  rect(ctx, 6, 9 - lift, 2, 1, CORE)
+  rect(ctx, 5, 10 - lift, 4, 1, CORE)
+  rect(ctx, 6, 11 - lift, 2, 1, CORE)
 
   // Estabilizadores segmentados con pinza
   if (pose === 'idle' || pose === 'breathe' || pose === 'blink') {
@@ -171,20 +174,20 @@ function drawRunner(ctx: CanvasRenderingContext2D, pose: RunnerPose): void {
   if (pose === 'run0') {
     rect(ctx, 7, 13, 3, 2, P)
     rect(ctx, 9, 15, 2, 2, G)
-    rect(ctx, 8, 17, 4, 1, P)
+    rect(ctx, 8, 17, 4, 1, G)
     rect(ctx, 11, 18, 1, 1, L)
     rect(ctx, 3, 13, 2, 3, P)
     rect(ctx, 2, 16, 1, 2, G)
-    rect(ctx, 0, 18, 3, 1, P)
+    rect(ctx, 0, 18, 3, 1, G)
     rect(ctx, 0, 19, 1, 1, L)
   } else if (pose === 'run1') {
     rect(ctx, 3, 13, 3, 2, P)
     rect(ctx, 2, 15, 2, 2, G)
-    rect(ctx, 0, 17, 4, 1, P)
+    rect(ctx, 0, 17, 4, 1, G)
     rect(ctx, 0, 18, 1, 1, L)
     rect(ctx, 7, 13, 2, 3, P)
     rect(ctx, 9, 16, 1, 2, G)
-    rect(ctx, 8, 18, 3, 1, P)
+    rect(ctx, 8, 18, 3, 1, G)
     rect(ctx, 10, 19, 1, 1, L)
   } else if (pose === 'jump') {
     rect(ctx, 3, 13, 3, 2, P)
@@ -236,21 +239,23 @@ function drawAstronaut(ctx: CanvasRenderingContext2D, pose: AstronautPose): void
 
   // Mochila jetpack (detrás, a la izquierda)
   rect(ctx, 0, 7 - lift, 2, 7, D)
+  rect(ctx, 0, 6 - lift, 2, 1, NZ)
   rect(ctx, 0, 7 - lift, 1, 5, T)
   rect(ctx, 0, 14, 2, 2, NZ)
   if (pose === 'jetpack') {
-    rect(ctx, 0, 16, 2, 2, '#ff9f1c')
-    rect(ctx, 0, 18, 1, 2, '#ffd479')
+    rect(ctx, 0, 16, 2, 3, '#ff9f1c')
+    rect(ctx, 0, 19, 1, 1, '#ffd479')
   }
   // Manguera casco-mochila
-  rect(ctx, 2, 6 - lift, 2, 1, D)
+  rect(ctx, 2, 6 - lift, 3, 1, D)
 
   // Casco
   rect(ctx, 3, 1 - lift, 7, 6, S)
   rect(ctx, 3, 1 - lift, 7, 2, '#ffffff')
-  rect(ctx, 5, 3 - lift, 4, 3, COLORS.visor)
+  rect(ctx, 4, 3 - lift, 6, 3, COLORS.visor)
+  rect(ctx, 3, 5 - lift, 2, 1, SH)
   if (pose !== 'blink') {
-    rect(ctx, 7, 4 - lift, 2, 1, COLORS.orb)
+    rect(ctx, 8, 4 - lift, 2, 1, COLORS.orb)
   }
 
   // Torso
@@ -259,6 +264,8 @@ function drawAstronaut(ctx: CanvasRenderingContext2D, pose: AstronautPose): void
   rect(ctx, 8, 7 - lift, 2, 7 + lift, SH)
   rect(ctx, 5, 9 - lift, 3, 3, D)
   rect(ctx, 6, 10 - lift, 1, 1, T)
+  rect(ctx, 8, 11 - lift, 2, 1, '#ff9f1c')
+  rect(ctx, 3, 12 - lift, 2, 1, SH)
 
   // Brazos
   if (pose === 'idle' || pose === 'breathe' || pose === 'blink') {
@@ -283,7 +290,8 @@ function drawAstronaut(ctx: CanvasRenderingContext2D, pose: AstronautPose): void
     rect(ctx, 3, 14, 3, 3, SH)
     rect(ctx, 7, 14, 3, 5, SH)
     rect(ctx, 2, 17, 3, 2, BT)
-    rect(ctx, 7, 18, 4, 2, BT)
+    rect(ctx, 7, 18, 3, 2, BT)
+    rect(ctx, 10, 18, 1, 2, '#ff9f1c')
   } else if (pose === 'run1') {
     rect(ctx, 3, 14, 3, 5, SH)
     rect(ctx, 7, 14, 3, 3, SH)
@@ -317,21 +325,44 @@ function makePlatform(scene: Phaser.Scene, tiles: number): void {
   const height = 16
 
   makeTexture(scene, `plat-${tiles}`, width, height, (ctx) => {
+    // Pasarela ligera: alma corta, borde superior luminoso y soportes visibles.
     rect(ctx, 0, 0, width, height, COLORS.platBody)
-    rect(ctx, 0, 12, width, 4, COLORS.platDark)
-    rect(ctx, 0, 0, width, 3, COLORS.platTopMid)
     rect(ctx, 0, 0, width, 1, COLORS.platTop)
-    rect(ctx, 0, 3, 2, 13, COLORS.platShade)
-    rect(ctx, width - 2, 3, 2, 13, COLORS.platDark)
+    rect(ctx, 0, 1, width, 2, COLORS.platTopMid)
+    rect(ctx, 0, 13, width, 3, COLORS.platDark)
+    rect(ctx, 0, 3, 2, 10, COLORS.platShade)
+    rect(ctx, width - 2, 3, 2, 10, COLORS.platDark)
 
-    // Detalles tipo pixel art
-    for (let x = 6; x < width - 6; x += 16) {
-      rect(ctx, x, 6, 2, 2, COLORS.platShade)
-      rect(ctx, x + 5, 9, 3, 1, COLORS.platShade)
+    for (let x = 4; x < width - 4; x += 16) {
+      rect(ctx, x, 5, 2, 8, COLORS.platDark)
+      rect(ctx, x + 2, 11, 4, 2, COLORS.platDark)
+      rect(ctx, x + 3, 4, 2, 2, COLORS.platShade)
+      rect(ctx, x + 7, 8, 3, 1, COLORS.platShade)
     }
 
-    // Rejilla luminosa inferior
-    rect(ctx, 0, 14, width, 1, '#3d2d68')
+    rect(ctx, 0, 15, width, 1, '#3d2d68')
+  })
+}
+
+function makeGround(scene: Phaser.Scene, tiles: number): void {
+  const width = tiles * 16
+  const height = 16
+
+  makeTexture(scene, `ground-${tiles}`, width, height, (ctx) => {
+    // Azotea continua: superficie ancha, paneles y sombra inferior.
+    rect(ctx, 0, 0, width, height, COLORS.city)
+    rect(ctx, 0, 0, width, 1, COLORS.platTop)
+    rect(ctx, 0, 1, width, 3, COLORS.platTopMid)
+    rect(ctx, 0, 12, width, 4, '#11172b')
+    rect(ctx, 0, 3, 2, 9, COLORS.cityLight)
+    rect(ctx, width - 2, 3, 2, 9, COLORS.cityDark)
+
+    for (let x = 0; x < width; x += 16) {
+      rect(ctx, x, 4, 1, 8, COLORS.cityDark)
+      rect(ctx, x + 3, 6, 6, 1, '#2c3a5e')
+      rect(ctx, x + 11, 8, 3, 2, COLORS.cityDark)
+      rect(ctx, x + 4, 10, 2, 1, COLORS.platTopMid)
+    }
   })
 }
 
@@ -557,17 +588,28 @@ export function createTextures(scene: Phaser.Scene): void {
 
   for (let tiles = 1; tiles <= 20; tiles += 1) {
     makePlatform(scene, tiles)
+    makeGround(scene, tiles)
   }
 
   makeTexture(scene, 'wall', 16, 48, (ctx) => {
+    // Panel vertical escalable: capuchón púrpura, junta central y agarres.
     rect(ctx, 0, 0, 16, 48, COLORS.wallBody)
-    rect(ctx, 0, 0, 16, 3, COLORS.wallTop)
-    rect(ctx, 0, 3, 2, 45, COLORS.platShade)
-    rect(ctx, 14, 0, 2, 48, COLORS.wallDark)
-    for (let y = 8; y < 44; y += 8) {
-      rect(ctx, 5, y, 6, 2, COLORS.platDark)
-      rect(ctx, 4, y + 4, 8, 1, COLORS.platShade)
+    rect(ctx, 0, 0, 16, 4, COLORS.wallTop)
+    rect(ctx, 0, 0, 16, 1, COLORS.orbLight)
+    rect(ctx, 0, 4, 2, 44, COLORS.platShade)
+    rect(ctx, 14, 4, 2, 44, COLORS.wallDark)
+    rect(ctx, 7, 4, 1, 44, COLORS.platDark)
+
+    for (let y = 9; y < 44; y += 11) {
+      rect(ctx, 4, y, 8, 2, COLORS.platTopMid)
+      rect(ctx, 5, y + 2, 6, 1, COLORS.platShade)
+      rect(ctx, 6, y + 3, 4, 1, COLORS.platDark)
     }
+
+    rect(ctx, 2, 6, 1, 1, COLORS.orbLight)
+    rect(ctx, 13, 6, 1, 1, COLORS.orbLight)
+    rect(ctx, 2, 42, 1, 1, COLORS.orbLight)
+    rect(ctx, 13, 42, 1, 1, COLORS.orbLight)
   })
 
   makeTexture(scene, 'orb', 10, 10, (ctx) => {
@@ -655,44 +697,265 @@ export function createTextures(scene: Phaser.Scene): void {
     rect(ctx, 5, 15, 8, 1, COLORS.orbLight)
   })
 
-  makeTexture(scene, 'checkpoint', 16, 32, (ctx) => {
-    rect(ctx, 2, 28, 12, 4, COLORS.city)
-    rect(ctx, 2, 28, 12, 1, COLORS.platTopMid)
-    rect(ctx, 7, 6, 2, 24, COLORS.starDim)
-    rect(ctx, 8, 6, 1, 24, COLORS.star)
-    rect(ctx, 9, 6, 5, 7, COLORS.platTopMid)
-    rect(ctx, 9, 6, 5, 1, COLORS.orbLight)
-    rect(ctx, 9, 6, 1, 7, COLORS.orbLight)
-    rect(ctx, 6, 4, 4, 2, COLORS.orbLight)
-  })
+  const drawMemoryPortal = (
+    ctx: CanvasRenderingContext2D,
+    frame: number,
+    active: boolean,
+  ): void => {
+    const frameColor = active ? '#2fe38a' : COLORS.starDim
+    const frameLight = active ? '#baffd9' : COLORS.platTopMid
+    const membrane = active ? '#064e3b' : '#1b2440'
+    const bandColor = active ? '#34d399' : COLORS.platTopMid
+    const bandLight = active ? '#a7f3d0' : COLORS.starDim
+    const coreColor = active ? '#4ade80' : COLORS.platTopMid
 
-  makeTexture(scene, 'checkpoint-on', 16, 32, (ctx) => {
-    rect(ctx, 2, 28, 12, 4, COLORS.city)
-    rect(ctx, 2, 28, 12, 1, COLORS.orb)
-    rect(ctx, 7, 6, 2, 24, COLORS.orbDark)
-    rect(ctx, 8, 6, 1, 24, COLORS.orbLight)
-    rect(ctx, 9, 6, 5, 7, COLORS.orb)
-    rect(ctx, 9, 6, 5, 1, COLORS.orbLight)
-    rect(ctx, 9, 6, 1, 7, COLORS.orbLight)
-    rect(ctx, 6, 4, 4, 2, COLORS.orbLight)
-    rect(ctx, 5, 2, 6, 1, 'rgba(125, 249, 255, 0.45)')
-  })
+    // Mini portal del tamaño aproximado del personaje: umbral y pilares.
+    rect(ctx, 2, 28, 20, 4, COLORS.city)
+    rect(ctx, 2, 28, 20, 1, active ? '#2fe38a' : COLORS.platTopMid)
+    rect(ctx, 3, 9, 3, 20, COLORS.cityLight)
+    rect(ctx, 18, 9, 3, 20, COLORS.cityDark)
+    rect(ctx, 3, 9, 1, 20, frameLight)
+    rect(ctx, 20, 9, 1, 20, frameColor)
 
-  makeTexture(scene, 'beacon', 20, 48, (ctx) => {
-    pixelCircle(ctx, 10, 10, 9, 'rgba(125, 249, 255, 0.2)')
-    rect(ctx, 3, 44, 14, 4, COLORS.city)
-    rect(ctx, 3, 44, 14, 1, COLORS.platTop)
-    rect(ctx, 9, 16, 2, 28, COLORS.starDim)
-    rect(ctx, 10, 16, 1, 28, COLORS.star)
-    for (let y = -8; y <= 8; y += 1) {
-      const half = 8 - Math.abs(y)
-      rect(ctx, 10 - half, 10 + y, half * 2 + 1, 1, COLORS.orb)
+    // Arco superior.
+    rect(ctx, 5, 3, 14, 2, frameColor)
+    rect(ctx, 3, 5, 18, 3, frameColor)
+    rect(ctx, 3, 5, 18, 1, frameLight)
+    rect(ctx, 10, 1, 4, 2, frameLight)
+
+    // Membrana con bandas móviles según el frame.
+    rect(ctx, 7, 9, 10, 20, membrane)
+    for (let band = 0; band < 3; band += 1) {
+      const bandY = 11 + ((frame * 3 + band * 6) % 16)
+      rect(ctx, 8, bandY, 8, 1, band === 1 ? bandLight : bandColor)
     }
-    rect(ctx, 8, 8, 4, 4, COLORS.windowWarm)
-    rect(ctx, 9, 7, 2, 2, COLORS.orbLight)
-    rect(ctx, 3, 30, 1, 6, COLORS.orbDark)
-    rect(ctx, 16, 30, 1, 6, COLORS.orbDark)
-  })
+
+    // Núcleo romboidal pulsante.
+    const coreHalf = frame % 2 === 0 ? 2 : 3
+    const coreY = 18
+    rect(ctx, 11, coreY - coreHalf - 1, 2, 1, frameLight)
+    rect(ctx, 12 - coreHalf, coreY - coreHalf + 1, coreHalf * 2, coreHalf * 2 - 2, coreColor)
+    rect(ctx, 11, coreY + coreHalf, 2, 1, frameLight)
+    rect(ctx, 11, coreY - 1, 2, 2, active ? '#dcfce7' : COLORS.starDim)
+
+    // Luces laterales escalonadas.
+    const lightY = 11 + ((frame * 5) % 16)
+    rect(ctx, 4, lightY, 2, 2, active ? '#baffd9' : COLORS.starDim)
+    rect(ctx, 18, 25 - ((frame * 5) % 16), 2, 2, active ? '#2fe38a' : COLORS.starDim)
+  }
+
+  for (let frame = 0; frame < 4; frame += 1) {
+    makeTexture(scene, `memory-portal-${frame}`, 24, 32, (ctx) =>
+      drawMemoryPortal(ctx, frame, false),
+    )
+    makeTexture(scene, `memory-portal-on-${frame}`, 24, 32, (ctx) =>
+      drawMemoryPortal(ctx, frame, true),
+    )
+  }
+
+  makeTexture(scene, 'checkpoint', 24, 32, (ctx) => drawMemoryPortal(ctx, 0, false))
+  makeTexture(scene, 'checkpoint-on', 24, 32, (ctx) => drawMemoryPortal(ctx, 0, true))
+
+  if (!scene.anims.exists('memory-portal')) {
+    scene.anims.create({
+      key: 'memory-portal',
+      repeat: -1,
+      frameRate: 5,
+      frames: [
+        { key: 'memory-portal-0' },
+        { key: 'memory-portal-1' },
+        { key: 'memory-portal-2' },
+        { key: 'memory-portal-3' },
+      ],
+    })
+  }
+  if (!scene.anims.exists('memory-portal-on')) {
+    scene.anims.create({
+      key: 'memory-portal-on',
+      repeat: -1,
+      frameRate: 8,
+      frames: [
+        { key: 'memory-portal-on-0' },
+        { key: 'memory-portal-on-1' },
+        { key: 'memory-portal-on-2' },
+        { key: 'memory-portal-on-3' },
+      ],
+    })
+  }
+
+  const drawExitGate = (
+    ctx: CanvasRenderingContext2D,
+    frame: number,
+    open: boolean,
+  ): void => {
+    const drawGlyph = (x: number, y: number, type: number, color: string): void => {
+      switch (type % 8) {
+        case 0:
+          rect(ctx, x, y, 1, 5, color)
+          rect(ctx, x, y, 3, 1, color)
+          rect(ctx, x + 2, y + 3, 1, 1, color)
+          break
+        case 1:
+          rect(ctx, x, y + 2, 3, 1, color)
+          rect(ctx, x + 1, y, 1, 5, color)
+          break
+        case 2:
+          rect(ctx, x, y, 1, 3, color)
+          rect(ctx, x, y + 2, 3, 1, color)
+          rect(ctx, x + 2, y + 2, 1, 3, color)
+          break
+        case 3:
+          rect(ctx, x + 1, y, 1, 5, color)
+          rect(ctx, x, y + 2, 3, 1, color)
+          rect(ctx, x + 2, y, 1, 1, color)
+          rect(ctx, x + 2, y + 4, 1, 1, color)
+          break
+        case 4:
+          rect(ctx, x + 1, y, 1, 1, color)
+          rect(ctx, x, y + 1, 1, 1, color)
+          rect(ctx, x + 2, y + 1, 1, 1, color)
+          rect(ctx, x + 1, y + 2, 1, 3, color)
+          break
+        case 5:
+          rect(ctx, x, y, 3, 1, color)
+          rect(ctx, x, y + 4, 3, 1, color)
+          rect(ctx, x, y, 1, 5, color)
+          rect(ctx, x + 2, y + 1, 1, 3, color)
+          break
+        case 6:
+          rect(ctx, x, y + 1, 2, 1, color)
+          rect(ctx, x + 1, y + 2, 2, 1, color)
+          rect(ctx, x, y + 3, 2, 1, color)
+          rect(ctx, x + 2, y + 4, 1, 1, color)
+          break
+        default:
+          rect(ctx, x + 1, y, 1, 2, color)
+          rect(ctx, x, y + 2, 3, 1, color)
+          rect(ctx, x + 1, y + 3, 1, 2, color)
+          break
+      }
+    }
+    const glyphType = (index: number): number => (index * 3 + 1) % 8
+    const glyphColor = (index: number, phaseOffset = 0): string => {
+      const phase = (frame + phaseOffset) % 8
+      if (index % 8 === phase) return COLORS.orbLight
+      if (index % 8 === (phase + 7) % 8) return COLORS.platTop
+      return COLORS.orbDark
+    }
+    const drawWord = (x: number, y: number, startIndex: number): void => {
+      for (let glyph = 0; glyph < 3; glyph += 1) {
+        const index = startIndex + glyph
+        drawGlyph(x + glyph * 4, y, glyphType(index), glyphColor(index))
+      }
+    }
+
+    // Marco grande de cabina, dintel y umbral.
+    rect(ctx, 2, 4, 36, 64, COLORS.city)
+    rect(ctx, 2, 4, 36, 7, COLORS.platTopMid)
+    rect(ctx, 2, 4, 36, 1, COLORS.platTop)
+    rect(ctx, 2, 11, 5, 53, COLORS.cityLight)
+    rect(ctx, 33, 11, 5, 53, COLORS.cityDark)
+    rect(ctx, 2, 64, 36, 6, COLORS.cityDark)
+    rect(ctx, 2, 64, 36, 1, COLORS.platTop)
+
+    // Escritura alienígena: tres palabras en el dintel y columnas en los pilares.
+    drawWord(4, 5, 0)
+    drawWord(14, 5, 3)
+    drawWord(25, 5, 6)
+
+    for (let row = 0; row < 5; row += 1) {
+      const y = 16 + row * 10
+      const leftIndex = 9 + row
+      const rightIndex = 14 + row
+      drawGlyph(3, y, glyphType(leftIndex), glyphColor(leftIndex))
+      drawGlyph(34, y, glyphType(rightIndex), glyphColor(rightIndex, 2))
+    }
+
+    rect(ctx, 18, 1, 4, 3, frame % 8 === 0 ? COLORS.orbLight : COLORS.orbDark)
+
+    if (open) {
+      rect(ctx, 9, 14, 22, 50, COLORS.orbDark)
+      rect(ctx, 12, 17, 16, 44, COLORS.orb)
+      rect(ctx, 19, 20, 2, 38, COLORS.orbLight)
+      rect(ctx, 7, 14, 5, 50, COLORS.platBody)
+      rect(ctx, 28, 14, 5, 50, COLORS.platBody)
+      rect(ctx, 11, 14, 1, 50, COLORS.platTopMid)
+      rect(ctx, 28, 14, 1, 50, COLORS.platTopMid)
+
+      const ringGlyphs: Array<[number, number]> = [
+        [12, 18],
+        [17, 16],
+        [22, 18],
+        [26, 28],
+        [22, 40],
+        [17, 42],
+        [12, 40],
+        [10, 28],
+      ]
+      ringGlyphs.forEach(([gx, gy], index) => {
+        const glyphIndex = 23 + index
+        drawGlyph(gx, gy, glyphType(glyphIndex), glyphColor(glyphIndex))
+      })
+    } else {
+      rect(ctx, 9, 14, 11, 50, COLORS.platBody)
+      rect(ctx, 20, 14, 11, 50, COLORS.platBody)
+      drawGlyph(13, 24, glyphType(19), glyphColor(19))
+      drawGlyph(24, 24, glyphType(20), glyphColor(20))
+      drawGlyph(13, 40, glyphType(21), glyphColor(21))
+      drawGlyph(24, 40, glyphType(22), glyphColor(22))
+      rect(ctx, 19, 14, 2, 50, COLORS.platDark)
+      rect(ctx, 9, 14, 1, 50, COLORS.platShade)
+      rect(ctx, 30, 14, 1, 50, COLORS.platShade)
+      rect(ctx, 18, 36, 4, 2, frame === 0 ? COLORS.orbLight : COLORS.orbDark)
+    }
+  }
+
+  for (let frame = 0; frame < 8; frame += 1) {
+    makeTexture(scene, `exit-gate-${frame}`, 40, 72, (ctx) =>
+      drawExitGate(ctx, frame, false),
+    )
+    makeTexture(scene, `exit-gate-open-${frame}`, 40, 72, (ctx) =>
+      drawExitGate(ctx, frame, true),
+    )
+  }
+
+  makeTexture(scene, 'beacon', 40, 72, (ctx) => drawExitGate(ctx, 0, false))
+  makeTexture(scene, 'beacon-open', 40, 72, (ctx) => drawExitGate(ctx, 0, true))
+
+  if (!scene.anims.exists('exit-gate')) {
+    scene.anims.create({
+      key: 'exit-gate',
+      repeat: -1,
+      frameRate: 4,
+      frames: [
+        { key: 'exit-gate-0' },
+        { key: 'exit-gate-1' },
+        { key: 'exit-gate-2' },
+        { key: 'exit-gate-3' },
+        { key: 'exit-gate-4' },
+        { key: 'exit-gate-5' },
+        { key: 'exit-gate-6' },
+        { key: 'exit-gate-7' },
+      ],
+    })
+  }
+  if (!scene.anims.exists('exit-gate-open')) {
+    scene.anims.create({
+      key: 'exit-gate-open',
+      repeat: -1,
+      frameRate: 6,
+      frames: [
+        { key: 'exit-gate-open-0' },
+        { key: 'exit-gate-open-1' },
+        { key: 'exit-gate-open-2' },
+        { key: 'exit-gate-open-3' },
+        { key: 'exit-gate-open-4' },
+        { key: 'exit-gate-open-5' },
+        { key: 'exit-gate-open-6' },
+        { key: 'exit-gate-open-7' },
+      ],
+    })
+  }
 
   makeTexture(scene, 'core', 14, 16, (ctx) => {
     for (let y = -7; y <= 7; y += 1) {
@@ -706,26 +969,42 @@ export function createTextures(scene: Phaser.Scene): void {
   })
 
   makeTexture(scene, 'sweeper', 16, 12, (ctx) => {
-    rect(ctx, 1, 2, 14, 7, '#3a1f2e')
-    rect(ctx, 1, 2, 14, 1, '#ff6b6b')
-    rect(ctx, 2, 3, 12, 5, '#6b2233')
-    rect(ctx, 5, 4, 6, 2, COLORS.visor)
-    rect(ctx, 6, 4, 2, 2, '#ff6b6b')
-    rect(ctx, 1, 9, 5, 3, COLORS.city)
-    rect(ctx, 10, 9, 5, 3, COLORS.city)
-    rect(ctx, 1, 9, 5, 1, COLORS.starDim)
-    rect(ctx, 10, 9, 5, 1, COLORS.starDim)
+    // Barredor de servicio: carcasa baja, cepillo frontal y orugas segmentadas.
+    rect(ctx, 1, 3, 13, 6, '#3a1f2e')
+    rect(ctx, 1, 3, 13, 1, '#ff6b6b')
+    rect(ctx, 2, 4, 10, 4, '#6b2233')
+    rect(ctx, 4, 5, 6, 2, COLORS.visor)
+    rect(ctx, 6, 5, 2, 2, '#ff6b6b')
+    rect(ctx, 7, 1, 2, 2, '#ff6b6b')
+    rect(ctx, 2, 7, 8, 1, COLORS.cityDark)
+
+    rect(ctx, 13, 4, 2, 6, '#6b2233')
+    rect(ctx, 14, 3, 1, 8, '#ff6b6b')
+    rect(ctx, 12, 9, 1, 2, COLORS.cityDark)
+    rect(ctx, 14, 9, 1, 2, COLORS.cityDark)
+
+    rect(ctx, 1, 9, 5, 3, COLORS.cityDark)
+    rect(ctx, 8, 9, 4, 3, COLORS.cityDark)
+    rect(ctx, 2, 10, 1, 1, COLORS.starDim)
+    rect(ctx, 4, 10, 1, 1, COLORS.starDim)
+    rect(ctx, 9, 10, 1, 1, COLORS.starDim)
+    rect(ctx, 11, 10, 1, 1, COLORS.starDim)
   })
 
   makeTexture(scene, 'sentry', 18, 14, (ctx) => {
+    // Centinela cámara: lente central, aletas laterales y emisor inferior.
     rect(ctx, 3, 1, 12, 2, COLORS.starDim)
-    rect(ctx, 0, 10, 5, 2, COLORS.starDim)
-    rect(ctx, 13, 10, 5, 2, COLORS.starDim)
+    rect(ctx, 8, 0, 2, 2, COLORS.orb)
+    rect(ctx, 0, 9, 4, 3, COLORS.cityDark)
+    rect(ctx, 14, 9, 4, 3, COLORS.cityDark)
     rect(ctx, 1, 4, 16, 6, '#3a1f2e')
     rect(ctx, 1, 4, 16, 1, '#ff6b6b')
     rect(ctx, 3, 5, 12, 4, '#6b2233')
     rect(ctx, 6, 5, 6, 2, COLORS.visor)
     rect(ctx, 7, 5, 3, 2, '#ff6b6b')
-    rect(ctx, 8, 0, 2, 2, COLORS.orb)
+    rect(ctx, 2, 6, 2, 1, COLORS.orbDark)
+    rect(ctx, 14, 6, 2, 1, COLORS.orbDark)
+    rect(ctx, 7, 10, 4, 3, COLORS.cityLight)
+    rect(ctx, 8, 11, 2, 2, '#ff4d6d')
   })
 }

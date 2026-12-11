@@ -18,7 +18,31 @@ export class PlatformFactory {
   }
 
   createGround(x: number, tiles: number, groundY = GROUND_Y): void {
-    this.createSlices(x, groundY, tiles)
+    let remaining = tiles
+    let cursor = x
+
+    while (remaining > 0) {
+      const chunk = Math.min(20, remaining)
+      this.createGroundSlice(cursor, groundY, chunk)
+      cursor += chunk * TILE
+      remaining -= chunk
+    }
+  }
+
+  private createGroundSlice(x: number, y: number, tiles: number): Phaser.Physics.Arcade.Image {
+    const ground = this.platforms.create(
+      x + (tiles * TILE) / 2,
+      y + 8,
+      `ground-${tiles}`,
+    ) as Phaser.Physics.Arcade.Image
+
+    ground.setDepth(5)
+    const body = ground.body as Phaser.Physics.Arcade.StaticBody
+    body.checkCollision.down = false
+    body.checkCollision.left = false
+    body.checkCollision.right = false
+    this.registerCreated(ground)
+    return ground
   }
 
   createPlatform(x: number, y: number, tiles: number): Phaser.Physics.Arcade.Image {

@@ -129,8 +129,8 @@ export const HINT_ICONS: Record<HintId, HintIconSet> = {
     },
   },
   goal: {
-    keyboard: { kind: 'texture', key: 'beacon', scale: 0.33 },
-    touch: { kind: 'texture', key: 'beacon', scale: 0.33 },
-    gamepad: { kind: 'texture', key: 'beacon', scale: 0.33 },
+    keyboard: { kind: 'texture', key: 'beacon', scale: 0.22 },
+    touch: { kind: 'texture', key: 'beacon', scale: 0.22 },
+    gamepad: { kind: 'texture', key: 'beacon', scale: 0.22 },
   },
 }

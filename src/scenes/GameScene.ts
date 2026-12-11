@@ -619,9 +619,90 @@ export class GameScene extends Phaser.Scene implements HudController {
   private onMemoryBeaconActivated = (beacon: MemoryBeacon): void => {
     this.respawnPoint = beacon.getRespawnPoint()
     this.hud.signals = this.hud.maxSignals
-    this.burst.explode(14, beacon.x, beacon.y - 8)
+    this.playMemoryUploadEffect(beacon)
     audio.checkpoint()
     this.bumpChain()
+  }
+
+  private makeLightningBeam(x: number, topY: number, bottomY: number): Phaser.GameObjects.Graphics {
+    const beam = this.add.graphics().setDepth(24)
+    const offsets = [-9, 5, -7, 4, -3, 0]
+    const segments = 8
+    const points: Array<{ x: number; y: number }> = []
+
+    for (let step = 0; step <= segments; step += 1) {
+      const y = topY + ((bottomY - topY) * step) / segments
+      const offset = step === 0 || step === segments ? 0 : offsets[step % offsets.length] ?? 0
+      points.push({ x: x + offset, y })
+    }
+
+    beam.lineStyle(4, 0x7df9ff, 0.35)
+    beam.beginPath()
+    points.forEach((point, index) => {
+      if (index === 0) beam.moveTo(point.x, point.y)
+      else beam.lineTo(point.x, point.y)
+    })
+    beam.strokePath()
+
+    beam.lineStyle(2, 0x7df9ff, 0.85)
+    beam.beginPath()
+    points.forEach((point, index) => {
+      if (index === 0) beam.moveTo(point.x, point.y)
+      else beam.lineTo(point.x, point.y)
+    })
+    beam.strokePath()
+
+    beam.lineStyle(1, 0xeafeff, 0.95)
+    beam.beginPath()
+    points.forEach((point, index) => {
+      if (index === 0) beam.moveTo(point.x, point.y)
+      else beam.lineTo(point.x, point.y)
+    })
+    beam.strokePath()
+
+    return beam
+  }
+
+  private playMemoryUploadEffect(beacon: MemoryBeacon): void {
+    this.burst.explode(14, beacon.x, beacon.y - 8)
+    this.burst.explode(8, this.player.x, this.player.y)
+
+    const beam = this.makeLightningBeam(beacon.x, beacon.y - 150, beacon.y - 4)
+    this.tweens.add({
+      targets: beam,
+      alpha: 0,
+      duration: 450,
+      ease: 'Cubic.easeOut',
+      onComplete: () => beam.destroy(),
+    })
+
+    const ghost = this.add
+      .image(this.player.x, this.player.y, this.player.texture.key)
+      .setDepth(24)
+      .setAlpha(0.65)
+      .setTint(0x7df9ff)
+    this.tweens.add({
+      targets: ghost,
+      y: ghost.y - 96,
+      alpha: 0,
+      duration: 450,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ghost.destroy(),
+    })
+  }
+
+  private playMemoryDownloadEffect(x: number, y: number): void {
+    const beam = this.makeLightningBeam(x, y - 150, y)
+    this.tweens.add({
+      targets: beam,
+      alpha: 0,
+      duration: 240,
+      ease: 'Cubic.easeOut',
+      onComplete: () => beam.destroy(),
+    })
+
+    this.burst.explode(12, x, y)
+    this.burst.explode(6, x, y - 48)
   }
 
   private reachGoal: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (_player, gateObject) => {
@@ -729,10 +810,26 @@ export class GameScene extends Phaser.Scene implements HudController {
   private reviveAtCheckpoint(): void {
     this.hud.signals = this.hud.maxSignals
     this.hud.state = 'playing'
-    this.respawning = false
-    this.player.revive(this.respawnPoint.x, this.respawnPoint.y)
-    this.cameras.main.centerOn(this.player.x, this.player.y)
+
+    const targetX = this.respawnPoint.x
+    const targetY = this.respawnPoint.y
+    this.player.revive(targetX, targetY - 72)
+    this.player.setAlpha(0.45)
+    this.player.setTint(0x7df9ff)
+    this.player.body.setAllowGravity(false)
+    this.player.body.setVelocity(0, 300)
+    this.playMemoryDownloadEffect(targetX, targetY)
+    this.cameras.main.centerOn(targetX, targetY)
     this.cameras.main.flash(80, 125, 249, 255)
+
+    this.time.delayedCall(240, () => {
+      this.respawning = false
+      this.player.body.setAllowGravity(true)
+      this.player.body.setVelocity(0, 0)
+      this.player.clearTint()
+      this.player.setAlpha(1)
+      this.burst.explode(8, targetX, targetY + 8)
+    })
   }
 
   private bumpChain(): void {

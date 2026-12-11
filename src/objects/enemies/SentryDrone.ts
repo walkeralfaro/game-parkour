@@ -10,6 +10,7 @@ export class SentryDrone extends Enemy {
   private readonly range: number
   private readonly speed: number
   private readonly telegraph: Phaser.GameObjects.Rectangle
+  private readonly beamHalo: Phaser.GameObjects.Rectangle
   private readonly beam: Phaser.GameObjects.Rectangle
 
   private attackState: SentryState = 'idle'
@@ -32,13 +33,19 @@ export class SentryDrone extends Enemy {
     this.body.setOffset(1, 2)
 
     this.telegraph = scene.add
-      .rectangle(x, y, this.range, 2, 0xff6b6b, 0.22)
+      .rectangle(x, y, this.range, 2, 0xff8a7a, 0.18)
       .setOrigin(0, 0.5)
       .setDepth(14)
       .setVisible(false)
 
+    this.beamHalo = scene.add
+      .rectangle(x, y, this.range, 7, 0xff6b6b, 0.18)
+      .setOrigin(0, 0.5)
+      .setDepth(15)
+      .setVisible(false)
+
     this.beam = scene.add
-      .rectangle(x, y, this.range, 3, 0xff4d6d, 0.9)
+      .rectangle(x, y, this.range, 3, 0xff3355, 1)
       .setOrigin(0, 0.5)
       .setDepth(16)
       .setVisible(false)
@@ -85,6 +92,7 @@ export class SentryDrone extends Enemy {
         this.attackState = 'fire'
         this.attackStateUntil = time + 340
         this.telegraph.setVisible(false)
+        this.beamHalo.setVisible(true)
         this.beam.setVisible(true)
         this.beamActive = true
         audio.laserFire()
@@ -97,6 +105,7 @@ export class SentryDrone extends Enemy {
       this.attackState = 'cool'
       this.attackStateUntil = time + 1300
       this.beamActive = false
+      this.beamHalo.setVisible(false)
       this.beam.setVisible(false)
     }
   }
@@ -116,6 +125,7 @@ export class SentryDrone extends Enemy {
     this.facing = -1
     this.beamActive = false
     this.telegraph.setVisible(false)
+    this.beamHalo.setVisible(false)
     this.beam.setVisible(false)
     this.clearTint()
     if (this.mode === 'chase') {
@@ -126,6 +136,7 @@ export class SentryDrone extends Enemy {
 
   override destroy(fromScene?: boolean): void {
     this.telegraph.destroy()
+    this.beamHalo.destroy()
     this.beam.destroy()
     super.destroy(fromScene)
   }
@@ -136,6 +147,7 @@ export class SentryDrone extends Enemy {
     this.attackStateUntil = this.scene.time.now + 600
     this.beamActive = false
     this.telegraph.setVisible(false)
+    this.beamHalo.setVisible(false)
     this.beam.setVisible(false)
   }
 
@@ -147,6 +159,7 @@ export class SentryDrone extends Enemy {
   private updateRectangles(): void {
     const originX = this.facing < 0 ? 1 : 0
     this.telegraph.setOrigin(originX, 0.5).setPosition(this.x, this.y)
+    this.beamHalo.setOrigin(originX, 0.5).setPosition(this.x, this.y)
     this.beam.setOrigin(originX, 0.5).setPosition(this.x, this.y)
   }
 }

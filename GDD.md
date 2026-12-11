@@ -148,12 +148,17 @@ teclas, iconos o texto, y separan el icono del título y de la descripción.
 - Son los checkpoints del prototipo: plataformas seguras que guardan una
   copia de la señal del personaje en ese instante.
 - Se activan al tocarlas y guardan la posición de respawn del intento.
+- La primera activación muestra la información del robot subiendo como un
+  destello/rayo rápido hacia la nube; al morir, el robot desciende
+  semitransparente desde el cielo a la baliza mientras se recupera la copia.
 - Recargan las señales y cambian de color.
 - Si el personaje cae o pierde las señales, se reconstruye desde la última
   copia guardada.
 - Frecuencia objetivo: cada 2–3 beats (20–30 s).
-- En la campaña completa tendrán forma de antena/nodo de memoria; en el
-  slice actual se representan con la plataforma y bandera existentes.
+- Se representan como un mini portal-arco del tamaño aproximado del personaje:
+  marco, umbral y membrana animada. En reposo la membrana parpadea tenuemente;
+  al activarse cambia por completo a tonos verdes, acelera su animación y
+  muestra un brillo shader sutil que la distingue como punto ya guardado.
 
 ### 5.4 Fragmentos, Cápsula Semilla y núcleos
 - **Fragmentos de datos (orbes):** trozos perdidos de la Señal Original,
@@ -372,8 +377,8 @@ con movimiento; no hay botón de ataque.
 
 | Enemigo | Sección | Comportamiento | Origen diegético | Telegraph | Contra |
 | --- | --- | --- | --- | --- | --- |
-| **Barredor** | 2 (y 1-2) | Patrulla una plataforma de suelo | Mantenimiento reprogramado | Ojo rojo + zumbido | Pisotón: rebote y destrucción |
-| **Dron Vigía** | 1 | Láser horizontal | Cámara y centinela de anillo | Carga de 0,8 s + línea tenue | Saltar, doble salto o wall-jump |
+| **Barredor** | 2 (y 1-2) | Patrulla una plataforma de suelo con cepillo frontal | Mantenimiento reprogramado con orugas | Ojo rojo + zumbido | Pisotón: rebote y destrucción |
+| **Dron Vigía** | 1 | Láser horizontal desde su emisor inferior | Cámara y centinela de anillo | Carga de 0,8 s + línea tenue | Saltar, doble salto o wall-jump |
 | **Torreta de Pared** | 2 | Ráfaga de 3 disparos | Defensa fija del Eje de Antenas | Brillo en la boca | Ritmo de wall-jump o terminal |
 | **Dron Perseguidor** | 3 (y 1-4) | Avanza sin parar detrás del jugador | Protocolo de purga | Sirena y aura roja | No detenerse |
 | **Mina Zumbador** | 3–4 | Flota y acelera su pitido | Munición desechable de la Planta | Pitido creciente | Baitear y esquivar |
@@ -465,6 +470,9 @@ nuevas combinaciones y *knobs*, no añadiendo controles permanentes nuevos.
   (cúpula-visera, núcleo cian, cuchillas en las piernas), no una figura humana.
   LATÓN conserva la silueta del traje espacial que encontró.
 - Enemigos en magenta/rojo; colectibles en ámbar/cian.
+- Plataformas como pasarelas ligeras con soportes, suelo como azotea continua
+  con paneles y paredes como paneles verticales con agarres para wall-jump.
+  La salida es una cabina de ascensor: cerrada al entrar y abierta al completarla.
 - Idle del jugador con respiración sutil: la bufanda acompaña con retraso y parpadea
   de vez en cuando; no flota ni despega del suelo.
 - Parallax de ciudad en dos capas, luna menguante craterizada con halo de la misma
@@ -478,8 +486,11 @@ nuevas combinaciones y *knobs*, no añadiendo controles permanentes nuevos.
 - En campaña completa, Spire debe crecer visualmente en el fondo al avanzar
   hacia los anillos internos. Cada tramo variará iluminación, meteorología y
   cartelería sin cambiar los colores funcionales de peligros y coleccionables.
-- Las balizas de memoria y las cabinas de ascensor son hitos visuales: cian
-  interactivo para la baliza y señal luminosa de planta para el ascensor.
+- Las balizas de memoria son mini portales-arco animados (verdes y con brillo
+  shader tras guardar). Las cabinas de ascensor de salida son puertas grandes
+  con escritura alienígena en forma de palabras sobre dintel, pilares y hojas;
+  una secuencia luminosa la lee por fases en idle y al abrirse alrededor del
+  interior.
 
 ### 9.2 Audio
 - Música chiptune procedural (Web Audio) con progresión Am–F–C–G.

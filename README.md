@@ -163,6 +163,8 @@ Vertical slice del Distrito 1 completo:
 - Leyendas contextuales flotantes en 1-1, adaptadas a teclado, táctil y gamepad,
   con presentación de fragmentos, núcleos y salto de pared.
 - Barredor pisoteable y Dron Vigía con láser telegrafiado.
+- Elementos centrales rediseñados sin cambiar físicas: baliza antena, puerta de
+  ascensor, plataformas/suelo/paredes diferenciados y ambos personajes.
 - HUD de campaña, menú, mapa de anillos, hall de la Sección 1 y pausa.
 - Carrera libre conservada.
 - Animaciones pulidas: idle con respiración y parpadeo, fragmentos y núcleos con
